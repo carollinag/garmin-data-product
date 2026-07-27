@@ -1,0 +1,94 @@
+"""Modelos de domínio compartilhados entre camadas — o "idioma comum" do sistema.
+
+Ver docs/architecture.md. Nenhuma lógica aqui, só estrutura de dados.
+"""
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel
+
+
+class Athlete(BaseModel):
+    id: int
+    username: str | None = None
+    firstname: str | None = None
+    lastname: str | None = None
+
+
+class Activity(BaseModel):
+    id: int
+    athlete_id: int
+    name: str
+    sport_type: str
+    distance_km: float
+    moving_time_s: int
+    elapsed_time_s: int
+    total_elevation_gain_m: float
+    start_date: datetime
+    average_speed_kmh: float
+    max_speed_kmh: float
+
+
+class Split(BaseModel):
+    activity_id: int
+    split_index: int
+    distance_km: float
+    elapsed_time_s: int
+    average_speed_kmh: float
+    elevation_difference_m: float
+
+
+class Stream(BaseModel):
+    activity_id: int
+    type: str
+    data: list[float]
+
+
+class PeriodMetrics(BaseModel):
+    """Saída do Analytics Engine para um período (semana, mês, ano)."""
+
+    period_start: date
+    period_end: date
+    total_distance_km: float
+    runs_count: int
+    average_pace: str
+    max_pace: str
+    min_pace: str
+    total_moving_time_s: int
+    average_moving_time_s: int
+    total_elevation_gain_m: float
+    longest_run_km: float
+    fastest_run_pace: str
+    most_active_weekday: str | None
+    consistency_score: float
+
+
+class PersonalRecords(BaseModel):
+    longest_run_km: float
+    fastest_pace: str
+    highest_elevation_gain_m: float
+    longest_moving_time_s: int
+
+
+class Recommendation(BaseModel):
+    """Saída do Recommendation Engine. `label` é um texto curto já determinístico
+
+    (ex: "Rest tomorrow"), não gerado pelo LLM — o LLM só elabora em cima dele.
+    """
+
+    code: str
+    label: str
+    severity: Literal["low", "medium", "high"]
+    context: dict[str, float | int | str]
+
+
+class AthleteSummary(BaseModel):
+    """Resumo estruturado enviado à AI Layer — o único dado que o LLM enxerga."""
+
+    weekly_distance_km: float
+    weekly_runs: int
+    average_pace: str
+    longest_run_km: float
+    fatigue_score: float
+    recommendations: list[Recommendation]
