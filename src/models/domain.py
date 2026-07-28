@@ -122,6 +122,20 @@ class Recommendation(BaseModel):
     context: dict[str, float | int | str]
 
 
+class RecommendationContext(BaseModel):
+    """Entrada do Recommendation Engine — tudo que uma Rule pode enxergar.
+
+    `previous`/`trends` ficam vazios quando não há período anterior disponível
+    (ex: primeira semana de uso) — as regras que dependem disso devem lidar
+    com isso retornando None.
+    """
+
+    current: PeriodMetrics
+    previous: PeriodMetrics | None = None
+    trends: list[MetricTrend] = []
+    activities: list[Activity] = []
+
+
 class AthleteSummary(BaseModel):
     """Resumo estruturado enviado à AI Layer — o único dado que o LLM enxerga."""
 
