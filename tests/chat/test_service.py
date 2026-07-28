@@ -142,8 +142,8 @@ def test_ask_builds_summary_and_returns_llm_response() -> None:
     system_prompt, user_message, summary = llm.received
     assert "Nexa" in system_prompt
     assert user_message == "Como foi minha semana?"
-    assert summary.weekly_distance_km == 42.0
-    assert summary.weekly_runs == 5
+    assert summary.period_distance_km == 42.0
+    assert summary.period_runs == 5
     assert summary.average_pace == "5:18"
     assert summary.longest_run_km == 18.0
     assert summary.fatigue_score == 71.0
@@ -186,3 +186,17 @@ def test_ask_handles_missing_previous_period_gracefully() -> None:
     context = recommendation_engine.received_context
     assert context.previous is None
     assert context.trends == []
+
+
+def test_build_summary_never_touches_the_llm_provider() -> None:
+    current_metrics = _metrics(total_distance_km=42.0)
+    activity_repo = _FakeActivityRepository(current=[_activity()], previous=[])
+    analytics = _FakeAnalyticsService(current_metrics, previous_metrics=None)
+    recommendation_engine = _FakeRecommendationEngine([])
+    llm = _FakeLLMProvider("should not be called")
+
+    service = DefaultChatService(activity_repo, analytics, recommendation_engine, llm)
+    summary = service.build_summary(athlete_id=42)
+
+    assert summary.period_distance_km == 42.0
+    assert llm.received is None

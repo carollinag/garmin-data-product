@@ -32,14 +32,21 @@ class DefaultChatService:
         self._llm_provider = llm_provider
         self._prompt_builder = prompt_builder or PromptBuilder()
 
-    def ask(self, athlete_id: int, question: str) -> str:
-        summary = self._build_summary(athlete_id)
+    def ask(self, athlete_id: int, question: str, period_days: int = _PERIOD_DAYS) -> str:
+        summary = self.build_summary(athlete_id, period_days=period_days)
         return self._llm_provider.generate(self._prompt_builder.system_prompt(), question, summary)
 
-    def _build_summary(self, athlete_id: int) -> AthleteSummary:
+    def build_summary(self, athlete_id: int, period_days: int = _PERIOD_DAYS) -> AthleteSummary:
+        """Monta o resumo estruturado sem chamar o LLM — útil para inspecionar
+
+        o que a Nexa receberia, ou para interpretar manualmente sem precisar
+        de credenciais de IA configuradas. `period_days` define o tamanho da
+        janela "atual" (e da "anterior", usada para comparação) — 7 para
+        semana, 30 para mês, etc.
+        """
         today = datetime.now(UTC).date()
-        current_start = today - timedelta(days=_PERIOD_DAYS - 1)
-        previous_start = current_start - timedelta(days=_PERIOD_DAYS)
+        current_start = today - timedelta(days=period_days - 1)
+        previous_start = current_start - timedelta(days=period_days)
         previous_end = current_start - timedelta(days=1)
 
         current_activities = self._activity_repository.list_by_period(
@@ -67,8 +74,8 @@ class DefaultChatService:
         )
 
         return AthleteSummary(
-            weekly_distance_km=current_metrics.total_distance_km,
-            weekly_runs=current_metrics.runs_count,
+            period_distance_km=current_metrics.total_distance_km,
+            period_runs=current_metrics.runs_count,
             average_pace=current_metrics.average_pace,
             longest_run_km=current_metrics.longest_run_km,
             fatigue_score=self._analytics_service.fatigue_score(current_metrics, previous_metrics),

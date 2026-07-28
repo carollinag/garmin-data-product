@@ -4,8 +4,8 @@ from src.models.domain import AthleteSummary, Recommendation
 
 def _summary(**overrides: object) -> AthleteSummary:
     defaults = dict(
-        weekly_distance_km=42.0,
-        weekly_runs=5,
+        period_distance_km=42.0,
+        period_runs=5,
         average_pace="5:18",
         longest_run_km=18.0,
         fatigue_score=71.0,

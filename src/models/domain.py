@@ -137,10 +137,14 @@ class RecommendationContext(BaseModel):
 
 
 class AthleteSummary(BaseModel):
-    """Resumo estruturado enviado à AI Layer — o único dado que o LLM enxerga."""
+    """Resumo estruturado enviado à AI Layer — o único dado que o LLM enxerga.
 
-    weekly_distance_km: float
-    weekly_runs: int
+    `period_*` porque o período é parametrizável (semana, mês, ...) — ver
+    `ChatService.build_summary(athlete_id, period_days=...)`.
+    """
+
+    period_distance_km: float
+    period_runs: int
     average_pace: str
     longest_run_km: float
     fatigue_score: float

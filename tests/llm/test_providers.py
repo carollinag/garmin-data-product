@@ -14,8 +14,8 @@ def _settings(**overrides: object) -> Settings:
 
 def _summary() -> AthleteSummary:
     return AthleteSummary(
-        weekly_distance_km=42.0,
-        weekly_runs=5,
+        period_distance_km=42.0,
+        period_runs=5,
         average_pace="5:18",
         longest_run_km=18.0,
         fatigue_score=71.0,

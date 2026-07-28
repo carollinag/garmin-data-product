@@ -63,17 +63,18 @@ pessoa em qualquer situação.
 
 ```json
 {
-  "weekly_distance": 42,
-  "weekly_runs": 5,
+  "period_distance_km": 42,
+  "period_runs": 5,
   "average_pace": "5:18",
-  "longest_run": 18,
+  "longest_run_km": 18,
   "fatigue_score": 71,
   "recommendations": [
-    "Rest tomorrow",
-    "Long run on Sunday"
+    {"code": "VOLUME_SPIKE", "label": "Rest tomorrow", "severity": "medium", "context": {}}
   ]
 }
 ```
+
+`period_*` porque o período agora é parametrizável (semana, mês, ...), não fixo em 7 dias.
 
 Nexa nunca vê nada além disso (mais o histórico da conversa, quando relevante para a pergunta).
 
