@@ -70,6 +70,22 @@ class DefaultAnalyticsService:
             ),
         ]
 
+    def fatigue_score(self, current: PeriodMetrics, previous: PeriodMetrics | None) -> float:
+        """Heurística simplificada (não é um índice fisiológico real de fadiga):
+
+        baseline 50, ajustado por quanto o volume desta semana variou em relação
+        à anterior. Sem período anterior para comparar, fica no baseline neutro.
+        """
+        if previous is None or previous.total_distance_km <= 0:
+            return 50.0
+
+        volume_change_pct = (
+            (current.total_distance_km - previous.total_distance_km)
+            / previous.total_distance_km
+            * 100
+        )
+        return round(min(100.0, max(0.0, 50 + volume_change_pct)), 1)
+
 
 def _only_runs(activities: list[Activity]) -> list[Activity]:
     return [a for a in activities if a.sport_type in _RUN_SPORT_TYPES]

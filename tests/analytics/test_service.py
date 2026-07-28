@@ -103,3 +103,33 @@ def test_evolution_reports_direction_and_change_pct() -> None:
     assert trends["pace_seconds_per_km"].direction == "down"
     assert trends["pace_seconds_per_km"].current_value == 315.0
     assert trends["pace_seconds_per_km"].previous_value == 330.0
+
+
+def test_fatigue_score_is_neutral_without_previous_period() -> None:
+    service = DefaultAnalyticsService()
+
+    assert service.fatigue_score(_metrics(), None) == 50.0
+
+
+def test_fatigue_score_rises_with_volume_spike() -> None:
+    service = DefaultAnalyticsService()
+    previous = _metrics(total_distance_km=40.0)
+    current = _metrics(total_distance_km=60.0)  # +50%
+
+    assert service.fatigue_score(current, previous) == 100.0
+
+
+def test_fatigue_score_falls_with_volume_cutback() -> None:
+    service = DefaultAnalyticsService()
+    previous = _metrics(total_distance_km=40.0)
+    current = _metrics(total_distance_km=20.0)  # -50%
+
+    assert service.fatigue_score(current, previous) == 0.0
+
+
+def test_fatigue_score_stays_near_baseline_for_stable_volume() -> None:
+    service = DefaultAnalyticsService()
+    previous = _metrics(total_distance_km=40.0)
+    current = _metrics(total_distance_km=40.0)
+
+    assert service.fatigue_score(current, previous) == 50.0
