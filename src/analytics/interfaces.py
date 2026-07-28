@@ -7,7 +7,7 @@ unidade de responsabilidade única: um calculator por família de métrica
 
 from typing import Protocol
 
-from src.models.domain import Activity, PeriodMetrics, PersonalRecords
+from src.models.domain import Activity, MetricTrend, PeriodMetrics, PersonalRecords
 
 
 class MetricCalculator(Protocol):
@@ -18,3 +18,5 @@ class AnalyticsService(Protocol):
     def summarize_period(self, activities: list[Activity]) -> PeriodMetrics: ...
 
     def personal_records(self, activities: list[Activity]) -> PersonalRecords: ...
+
+    def evolution(self, current: PeriodMetrics, previous: PeriodMetrics) -> list[MetricTrend]: ...

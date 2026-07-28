@@ -96,6 +96,20 @@ class AthleteStats(BaseModel):
     biggest_climb_elevation_gain_m: float | None = None
 
 
+class MetricTrend(BaseModel):
+    """Comparação de uma métrica entre dois períodos — "evolução do pace/distância".
+
+    `direction` é puramente descritivo (o número subiu, caiu ou ficou igual);
+    julgar se isso é bom ou ruim é responsabilidade do Recommendation Engine.
+    """
+
+    metric: str
+    current_value: float
+    previous_value: float
+    change_pct: float
+    direction: Literal["up", "down", "stable"]
+
+
 class Recommendation(BaseModel):
     """Saída do Recommendation Engine. `label` é um texto curto já determinístico
 
