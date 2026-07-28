@@ -14,13 +14,15 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./strava_insight.db"
 
-    llm_provider: str = "openai"  # "openai" | "azure_openai"
+    llm_provider: str = "openai"  # "openai" | "azure_openai" | "anthropic"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
     azure_openai_endpoint: str = ""
     azure_openai_api_key: str = ""
     azure_openai_api_version: str = "2024-10-21"
     azure_openai_deployment: str = ""
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-sonnet-5"
 
 
 @lru_cache

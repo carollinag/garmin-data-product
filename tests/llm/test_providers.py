@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 from src.config.settings import Settings
 from src.llm.factory import build_llm_provider
-from src.llm.providers import AzureOpenAIProvider, OpenAIProvider
+from src.llm.providers import AnthropicProvider, AzureOpenAIProvider, OpenAIProvider
 from src.models.domain import AthleteSummary, Recommendation
 
 
@@ -55,6 +55,38 @@ def test_azure_openai_provider_uses_deployment_as_model() -> None:
     assert client.chat.completions.create.call_args.kwargs["model"] == "nexa-gpt4o"
 
 
+def test_anthropic_provider_returns_model_response() -> None:
+    client = MagicMock()
+    text_block = SimpleNamespace(type="text", text="Você correu 42 km essa semana.")
+    client.messages.create.return_value = SimpleNamespace(content=[text_block])
+    provider = AnthropicProvider(_settings(anthropic_model="claude-sonnet-5"), client=client)
+
+    result = provider.generate("system prompt", "Como foi minha semana?", _summary())
+
+    assert result == "Você correu 42 km essa semana."
+    call_kwargs = client.messages.create.call_args.kwargs
+    assert call_kwargs["model"] == "claude-sonnet-5"
+    assert call_kwargs["system"] == "system prompt"
+    assert len(call_kwargs["messages"]) == 1
+    assert call_kwargs["messages"][0]["role"] == "user"
+    assert call_kwargs["messages"][0]["content"].endswith("Como foi minha semana?")
+
+
+def test_anthropic_provider_ignores_non_text_blocks() -> None:
+    client = MagicMock()
+    client.messages.create.return_value = SimpleNamespace(
+        content=[
+            SimpleNamespace(type="thinking", thinking="..."),
+            SimpleNamespace(type="text", text="Resposta final."),
+        ]
+    )
+    provider = AnthropicProvider(_settings(), client=client)
+
+    result = provider.generate("system prompt", "pergunta", _summary())
+
+    assert result == "Resposta final."
+
+
 def test_build_llm_provider_returns_openai_by_default() -> None:
     provider = build_llm_provider(_settings(llm_provider="openai", openai_api_key="test-key"))
 
@@ -67,3 +99,11 @@ def test_build_llm_provider_returns_azure_when_configured() -> None:
     )
 
     assert isinstance(provider, AzureOpenAIProvider)
+
+
+def test_build_llm_provider_returns_anthropic_when_configured() -> None:
+    provider = build_llm_provider(
+        _settings(llm_provider="anthropic", anthropic_api_key="test-key")
+    )
+
+    assert isinstance(provider, AnthropicProvider)
