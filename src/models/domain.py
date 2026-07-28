@@ -65,10 +65,35 @@ class PeriodMetrics(BaseModel):
 
 
 class PersonalRecords(BaseModel):
+    """Recordes calculados pelo Analytics Engine a partir do histórico em cache."""
+
     longest_run_km: float
     fastest_pace: str
     highest_elevation_gain_m: float
     longest_moving_time_s: int
+
+
+class TotalsSnapshot(BaseModel):
+    count: int
+    distance_km: float
+    moving_time_s: int
+    elevation_gain_m: float
+
+
+class AthleteStats(BaseModel):
+    """Totais nativos do Strava (endpoint /athletes/{id}/stats).
+
+    Distinto de `PersonalRecords`: aqui é o dado bruto que o Strava já
+    mantém, sem nenhum cálculo nosso — é o que a tool MCP `get_personal_records`
+    expõe. `PersonalRecords` (acima) é o que o Analytics Engine deriva depois,
+    a partir do histórico completo salvo na Persistence.
+    """
+
+    recent_run_totals: TotalsSnapshot
+    ytd_run_totals: TotalsSnapshot
+    all_run_totals: TotalsSnapshot
+    biggest_ride_distance_km: float | None = None
+    biggest_climb_elevation_gain_m: float | None = None
 
 
 class Recommendation(BaseModel):

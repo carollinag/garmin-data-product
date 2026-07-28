@@ -6,7 +6,7 @@ StravaDataSource é o que as tools do FastMCP chamam por trás. Cada método map
 
 from typing import Protocol
 
-from src.models.domain import Activity, PersonalRecords, Stream
+from src.models.domain import Activity, AthleteStats, Stream
 
 
 class StravaDataSource(Protocol):
@@ -26,4 +26,4 @@ class StravaDataSource(Protocol):
 
     def get_month_activities(self, athlete_id: int) -> list[Activity]: ...
 
-    def get_personal_records(self, athlete_id: int) -> PersonalRecords: ...
+    def get_personal_records(self, athlete_id: int) -> AthleteStats: ...
