@@ -6,7 +6,7 @@ objetivo não é "mais um chatbot que consulta o Strava", e sim demonstrar arqui
 bem separada em camadas, usando o Model Context Protocol (MCP) como camada de integração com a
 API do Strava.
 
-> Status: 🚧 em construção — MVP em progresso.
+> Status: ✅ MVP completo (OAuth2 → MCP → Persistence → Analytics → Recommendations → LLM → Chat), pendente apenas de credenciais reais para uso ponta a ponta.
 
 ## A ideia central
 
@@ -87,19 +87,66 @@ docs/     # Documentação de arquitetura e decisões de design
 
 ## MVP
 
-- [ ] OAuth2 com o Strava
-- [ ] Servidor MCP com ferramentas básicas de coleta
-- [ ] Persistência em SQLite
-- [ ] Analytics Engine (métricas essenciais)
-- [ ] Recommendation Engine (regras básicas)
-- [ ] AI Layer (interpretação de resumos)
-- [ ] Chat funcional via CLI ou API
+- [x] OAuth2 com o Strava
+- [x] Servidor MCP com as 7 ferramentas de coleta
+- [x] Persistência em SQLite
+- [x] Analytics Engine (métricas essenciais + evolução + fadiga)
+- [x] Recommendation Engine (as 3 regras do escopo original)
+- [x] AI Layer (Nexa interpretando resumos)
+- [x] Chat funcional via CLI e API
 
 Sem dashboard nesta fase — ver evoluções futuras em [`docs/architecture.md`](docs/architecture.md).
 
 ## Como rodar
 
-_(a preencher quando o setup de dependências e variáveis de ambiente estiver definido)_
+### 1. Instalar dependências
+
+```bash
+uv sync
+```
+
+### 2. Configurar credenciais
+
+```bash
+cp .env.example .env
+```
+
+Preencha `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` (crie um app em
+[strava.com/settings/api](https://www.strava.com/settings/api), com Authorization Callback Domain
+`localhost`) e `OPENAI_API_KEY` (ou as variáveis `AZURE_OPENAI_*` + `LLM_PROVIDER=azure_openai`).
+
+### 3. Autorizar sua conta do Strava (uma vez)
+
+```bash
+uv run python -m src.auth.oauth2_manager
+```
+
+Abre o navegador, você aprova, e os tokens ficam salvos localmente em `.strava_tokens.json`.
+
+### 4. Conversar com a Nexa (CLI)
+
+```bash
+uv run python -m src.chat.cli <seu_athlete_id> --sync
+```
+
+`--sync` busca suas atividades do Strava antes de abrir o chat; nas próximas vezes pode omitir.
+
+### 5. Ou rodar como API
+
+```bash
+uv run uvicorn src.api.main:app --reload
+```
+
+- `GET /health`
+- `POST /sync/{athlete_id}`
+- `POST /chat/ask` — body `{"athlete_id": 123, "question": "Como foi minha semana?"}`
+
+### Rodar os testes
+
+```bash
+uv run pytest
+uv run ruff check .
+```
 
 ## Licença
 
