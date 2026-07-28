@@ -7,7 +7,7 @@ Camadas acima dependem só destas interfaces, nunca do SQLAlchemy diretamente �
 from datetime import date
 from typing import Protocol
 
-from src.models.domain import Activity, Athlete, Split, Stream
+from src.models.domain import Activity, Athlete, PeriodMetrics, Split, Stream
 
 
 class ActivityRepository(Protocol):
@@ -36,3 +36,13 @@ class StreamRepository(Protocol):
     def save_many(self, streams: list[Stream]) -> None: ...
 
     def list_by_activity(self, activity_id: int) -> list[Stream]: ...
+
+
+class PeriodMetricsRepository(Protocol):
+    """Cache de resumos de período (a "Activity Summary" do escopo original)."""
+
+    def save(self, athlete_id: int, period_type: str, metrics: PeriodMetrics) -> None: ...
+
+    def get(
+        self, athlete_id: int, period_type: str, start: date, end: date
+    ) -> PeriodMetrics | None: ...
