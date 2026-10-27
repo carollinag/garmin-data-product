@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from src.models.domain import MetricTrend
 from src.recommendations.rules import (
     ConsecutiveTrainingDaysRule,
+    LowVolumeRule,
     PaceImprovingRule,
     WeeklyVolumeSpikeRule,
 )
@@ -126,3 +127,20 @@ def test_pace_improving_rule_does_not_trigger_when_pace_worsened() -> None:
 
 def test_pace_improving_rule_does_not_trigger_without_trend() -> None:
     assert PaceImprovingRule().evaluate(_context()) is None
+
+
+def test_low_volume_rule_triggers_below_threshold() -> None:
+    context = _context(current=_metrics(total_distance_km=0.48, runs_count=1))
+
+    result = LowVolumeRule().evaluate(context)
+
+    assert result is not None
+    assert result.code == "LOW_VOLUME"
+    assert result.context["period_distance_km"] == 0.48
+    assert result.context["period_runs"] == 1
+
+
+def test_low_volume_rule_does_not_trigger_at_or_above_threshold() -> None:
+    context = _context(current=_metrics(total_distance_km=5.0))
+
+    assert LowVolumeRule().evaluate(context) is None

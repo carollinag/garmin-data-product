@@ -8,6 +8,7 @@ from src.models.domain import Activity, Recommendation, RecommendationContext
 _VOLUME_SPIKE_THRESHOLD_PCT = 20.0
 _CONSECUTIVE_DAYS_THRESHOLD = 4
 _PACE_IMPROVEMENT_THRESHOLD_PCT = -3.0
+_LOW_VOLUME_DISTANCE_KM = 5.0
 
 
 class WeeklyVolumeSpikeRule:
@@ -71,6 +72,24 @@ class PaceImprovingRule:
             context={
                 "change_pct": pace_trend.change_pct,
                 "current_pace_seconds_per_km": pace_trend.current_value,
+            },
+        )
+
+
+class LowVolumeRule:
+    """Volume do período muito baixo — sugerir retomar com uma corrida leve."""
+
+    def evaluate(self, context: RecommendationContext) -> Recommendation | None:
+        if context.current.total_distance_km >= _LOW_VOLUME_DISTANCE_KM:
+            return None
+
+        return Recommendation(
+            code="LOW_VOLUME",
+            label="Retome com uma corrida leve",
+            severity="low",
+            context={
+                "period_distance_km": context.current.total_distance_km,
+                "period_runs": context.current.runs_count,
             },
         )
 

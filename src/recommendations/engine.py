@@ -7,6 +7,7 @@ from src.models.domain import Recommendation, RecommendationContext
 from src.recommendations.interfaces import Rule
 from src.recommendations.rules import (
     ConsecutiveTrainingDaysRule,
+    LowVolumeRule,
     PaceImprovingRule,
     WeeklyVolumeSpikeRule,
 )
@@ -18,6 +19,7 @@ class DefaultRecommendationEngine:
             WeeklyVolumeSpikeRule(),
             ConsecutiveTrainingDaysRule(),
             PaceImprovingRule(),
+            LowVolumeRule(),
         ]
 
     def evaluate_all(self, context: RecommendationContext) -> list[Recommendation]:
