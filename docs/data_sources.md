@@ -53,6 +53,28 @@ select source_path, file_kind, status, rows_loaded, error from bronze.ingestion_
 select * from bronze.ingestion_runs order by run_id;
 ```
 
+## Ver os dados no DBeaver
+
+Consultas prontas em [`sql/explore_bronze.sql`](../sql/explore_bronze.sql) (cargas, manifesto, campos
+por tipo de mensagem, resumo das atividades, pontos sem GPS).
+
+1. **Database → New Database Connection → DuckDB**. Em **Path**, aponte para
+   `data/warehouse.duckdb`. Aceite o download do driver.
+2. Somente leitura: na aba **Driver properties**, defina `duckdb.read_only` = `true`.
+   **Não** marque a caixa "Read-only connection" do DBeaver.
+3. **Test Connection → Finish**. Para confirmar, `create table teste (x int);` tem que falhar com
+   erro de read-only.
+
+O DuckDB aceita **um processo escrevendo ou vários lendo, nunca os dois ao mesmo tempo**. Por isso:
+desconecte no DBeaver → rode a ingestão → reconecte.
+
+| Erro | Causa | Solução |
+|---|---|---|
+| `Can't change read-only status on connection level` | A caixa "Read-only connection" tenta mudar o modo depois de a conexão estar aberta, e o driver do DuckDB não permite | Desmarque a caixa e use a propriedade `duckdb.read_only = true` |
+| `Can't open a connection to same database file with a different configuration than existing connections` | Ainda há uma conexão aberta dentro do DBeaver com a configuração anterior | Feche o DBeaver com **Cmd+Q** e abra de novo |
+| `Could not set lock on file` (na ingestão ou no DBeaver) | O outro programa está com o arquivo aberto | Desconecte no DBeaver (botão direito → Disconnect) ou espere a ingestão terminar |
+| `incompatible storage version` | Driver do DBeaver mais antigo que o DuckDB do projeto | **Driver Manager → DuckDB → Edit → Libraries → Download/Update** para a versão mais recente |
+
 ## Privacidade
 
 Arquivos FIT têm **GPS ponto a ponto**, ou seja, mostram onde você mora e por onde corre. Os JSONs
