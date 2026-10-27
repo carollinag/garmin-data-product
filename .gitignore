@@ -15,6 +15,11 @@ build/
 # Banco de dados local
 *.db
 *.sqlite3
+*.duckdb
+*.duckdb.wal
+
+# Dados pessoais (exports do Garmin, warehouse) — nunca versionar
+data/
 
 # Testes / lint
 .pytest_cache/

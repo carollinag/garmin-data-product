@@ -149,3 +149,33 @@ class AthleteSummary(BaseModel):
     longest_run_km: float
     fatigue_score: float
     recommendations: list[Recommendation]
+
+
+FileKind = Literal["fit", "json", "other"]
+FileStatus = Literal["loaded", "ignored", "failed"]
+
+
+class LandingFile(BaseModel):
+    """Um arquivo encontrado na landing, já lido em memória.
+
+    `source_path` é relativo à landing e usa "!" para descer em zips aninhados
+    (ex: "export.zip!UploadedFiles_Part1.zip!123.fit"). `sha256` é do conteúdo,
+    não do caminho — é a chave de idempotência da ingestão.
+    """
+
+    source_path: str
+    sha256: str
+    kind: FileKind
+    content: bytes
+
+
+class IngestionReport(BaseModel):
+    """Resultado de uma execução da ingestão (o que vai para `bronze.ingestion_runs`)."""
+
+    run_id: int
+    files_seen: int = 0
+    files_loaded: int = 0
+    files_skipped: int = 0
+    files_ignored: int = 0
+    files_failed: int = 0
+    rows_loaded: int = 0

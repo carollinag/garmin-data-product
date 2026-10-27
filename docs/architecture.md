@@ -278,6 +278,30 @@ request, delega para `services/`, devolve response.
 
 ---
 
+### 9. Ingestion + Warehouse — Garmin (`src/ingestion/`, `src/warehouse/`) — em construção
+
+Nova fonte de dados, substituindo o Strava aos poucos (branch `garmin-de`). Arquivos exportados do
+Garmin Connect caem em `data/landing/` (ver [`data_sources.md`](data_sources.md)) e são carregados
+numa **bronze em DuckDB**:
+
+```
+data/landing/ (zip, FIT, JSON)
+  │  LocalLandingSource — desce em zips aninhados, sha256 por conteúdo
+  ▼
+GarminFitParser — SDK oficial, mensagens JSON-safe, sem converter unidade
+  ▼
+DuckDbBronzeStore — bronze.fit_messages · bronze.json_documents
+                    bronze.ingestion_manifest · bronze.ingestion_runs
+```
+
+- **Bronze não interpreta o dado.** Unidade (semicírculos, m/s), fuso e regra de negócio são
+  trabalho da silver (dbt, próxima etapa).
+- **Idempotente por arquivo:** cada carga apaga o que existe daquele `sha256` e insere de novo,
+  junto com o manifesto, na mesma transação. Conteúdo já carregado é pulado; `failed` é tentado de novo.
+- **Um arquivo ruim não derruba o lote:** vira `failed` no manifesto, com a mensagem de erro.
+- Orquestração: `IngestLandingUseCase` (`src/services/ingest_landing.py`), CLI em
+  `src/ingestion/cli.py`.
+
 ### `src/services/`, `src/models/`, `src/config/`
 
 - **`services/`**: casos de uso que coordenam múltiplas camadas (ex.: `SyncActivitiesUseCase` que

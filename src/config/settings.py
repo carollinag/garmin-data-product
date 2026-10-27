@@ -14,6 +14,9 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./strava_insight.db"
 
+    landing_dir: str = "./data/landing"
+    warehouse_path: str = "./data/warehouse.duckdb"
+
     llm_provider: str = "openai"  # "openai" | "azure_openai" | "anthropic"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"

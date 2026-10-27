@@ -1,0 +1,25 @@
+"""CLI da ingestão: carrega tudo que for novo na landing para a bronze.
+
+Rodar com: uv run python -m src.ingestion.cli
+
+Pode rodar quantas vezes quiser — arquivo já carregado é pulado (pelo sha256 do
+conteúdo) e arquivo que falhou é tentado de novo. Os detalhes de cada arquivo
+ficam em `bronze.ingestion_manifest`; o resumo da execução em `bronze.ingestion_runs`.
+"""
+
+from src.services.container import build_container
+
+
+def main() -> None:
+    container = build_container()
+    report = container.ingest_landing.run()
+    print(report.model_dump_json(indent=2))
+    if report.files_failed:
+        print(
+            f"{report.files_failed} arquivo(s) falharam — ver "
+            "`select * from bronze.ingestion_manifest where status = 'failed'`."
+        )
+
+
+if __name__ == "__main__":
+    main()
