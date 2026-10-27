@@ -18,6 +18,8 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
     # Segredo compartilhado entre os componentes do Airflow 3 (só faz sentido em uso local).
     AIRFLOW__API_AUTH__JWT_SECRET: local-dev-only-not-a-secret
+    # Vazio = só execução manual. Ex. para agendar: GARMIN_PIPELINE_SCHEDULE="*/30 * * * *"
+    GARMIN_PIPELINE_SCHEDULE: ${GARMIN_PIPELINE_SCHEDULE:-}
     PIPELINE_PROJECT_DIR: /opt/project
     LANDING_DIR: /opt/project/data/landing
     WAREHOUSE_PATH: /opt/project/data/warehouse.duckdb

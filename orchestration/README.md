@@ -4,7 +4,7 @@ Orquestra o pipeline: **landing → bronze** (ingestão Python) **→ silver/gol
 por task via [Cosmos](https://github.com/astronomer/astronomer-cosmos)).
 
 ```
-garmin_pipeline (a cada 30 min, sem catchup, uma execução por vez)
+garmin_pipeline (manual por padrão; agendável por cron; uma execução por vez)
   ingest_landing ──► has_new_data ──► dbt (task group)
   (Python externo)   (short-circuit)   stg_* → int_* → fct_*/dim_*, cada modelo seguido dos seus testes
 ```
@@ -19,8 +19,22 @@ docker compose -f orchestration/docker-compose.yaml up -d --build
 ```
 
 Abra **http://localhost:8080** (sem login, é uso local). A DAG `garmin_pipeline` nasce **pausada**:
-ligue no botão da lista, ou dispare na hora com **Trigger** (▶). Para reconstruir a silver/gold sem
-arquivo novo (por exemplo, depois de mudar um modelo do dbt), dispare com o parâmetro `force_dbt = true`.
+ligue no botão da lista e dispare com **Trigger** (▶). Para reconstruir a silver/gold sem arquivo
+novo (por exemplo, depois de mudar um modelo do dbt), dispare com o parâmetro `force_dbt = true`.
+
+**Agendamento.** Por padrão a DAG só roda quando você dispara. Para rodar sozinha, suba com um cron:
+
+```bash
+GARMIN_PIPELINE_SCHEDULE="*/30 * * * *" docker compose -f orchestration/docker-compose.yaml up -d
+```
+
+Com agendamento, **ligar a DAG já dispara uma execução** (a do horário mais recente que ainda não
+rodou); sem agendamento, ligar não dispara nada.
+
+**Acompanhar ao vivo.** Abra a DAG → clique na execução (coluna do Grid ou lista de runs) → aba
+**Graph**: as tasks mudam de cor conforme rodam (cinza = na fila, verde-claro = rodando,
+verde = sucesso, rosa = pulada, vermelho = falhou). Clique numa task → **Logs** para ver a saída
+dela enquanto roda.
 
 ```bash
 docker compose -f orchestration/docker-compose.yaml down      # parar (mantém o histórico)

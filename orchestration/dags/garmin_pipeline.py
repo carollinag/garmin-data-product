@@ -1,8 +1,9 @@
 """Pipeline Garmin: landing → bronze (ingestão Python) → silver/gold (dbt via Cosmos).
 
-Roda a cada 30 min e termina cedo se não chegou arquivo novo (o mesmo padrão "aborta se não
-há dado novo" de pipelines incrementais). `force_dbt` reconstrói a silver/gold mesmo sem dado
-novo — útil depois de mudar um modelo.
+Por padrão só roda manualmente (▶ Trigger na UI). Para agendar, defina GARMIN_PIPELINE_SCHEDULE
+com um cron (ex.: "*/30 * * * *"). Termina cedo se não chegou arquivo novo (o mesmo padrão
+"aborta se não há dado novo" de pipelines incrementais). `force_dbt` reconstrói a silver/gold
+mesmo sem dado novo — útil depois de mudar um modelo.
 
 Todas as tasks usam o pool `duckdb_writer` (1 vaga): o DuckDB aceita um só processo
 escrevendo, e o Cosmos cria uma task por modelo, que senão rodariam em paralelo.
@@ -18,10 +19,11 @@ from cosmos import DbtTaskGroup, ExecutionConfig, ProfileConfig, ProjectConfig, 
 PROJECT_DIR = Path(os.environ.get("PIPELINE_PROJECT_DIR", "/opt/project"))
 PIPELINE_VENV = Path("/opt/venvs/pipeline/bin")
 DUCKDB_POOL = "duckdb_writer"
+SCHEDULE = os.environ.get("GARMIN_PIPELINE_SCHEDULE") or None
 
 
 @dag(
-    schedule="*/30 * * * *",
+    schedule=SCHEDULE,
     start_date=datetime(2026, 10, 1),
     catchup=False,
     max_active_runs=1,
