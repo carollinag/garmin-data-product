@@ -21,6 +21,13 @@ build/
 # Dados pessoais (exports do Garmin, warehouse) — nunca versionar
 data/
 
+# dbt (gerados)
+transform/target/
+transform/logs/
+transform/dbt_packages/
+transform/.user.yml
+logs/
+
 # Testes / lint
 .pytest_cache/
 .ruff_cache/

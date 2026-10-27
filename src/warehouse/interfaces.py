@@ -10,6 +10,10 @@ from src.ingestion.interfaces import FitMessages
 from src.models.domain import FileStatus, IngestionReport, LandingFile
 
 
+class WarehouseLockedError(Exception):
+    """Outro processo (DBeaver, dbt, outra ingestão) está com o arquivo do warehouse aberto."""
+
+
 class BronzeStore(Protocol):
     def start_run(self) -> int: ...
 

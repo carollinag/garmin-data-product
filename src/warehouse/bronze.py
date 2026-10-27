@@ -14,6 +14,7 @@ import duckdb
 
 from src.ingestion.interfaces import FitMessages
 from src.models.domain import FileStatus, IngestionReport, LandingFile
+from src.warehouse.interfaces import WarehouseLockedError
 
 _DDL = """
 create schema if not exists bronze;
@@ -62,7 +63,12 @@ class DuckDbBronzeStore:
     def __init__(self, warehouse_path: str | Path) -> None:
         path = Path(warehouse_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._con = duckdb.connect(str(path))
+        try:
+            self._con = duckdb.connect(str(path))
+        except duckdb.IOException as error:
+            if "lock" in str(error).lower():
+                raise WarehouseLockedError(str(error)) from error
+            raise
         self._con.execute(_DDL)
 
     def close(self) -> None:

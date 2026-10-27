@@ -278,11 +278,11 @@ request, delega para `services/`, devolve response.
 
 ---
 
-### 9. Ingestion + Warehouse — Garmin (`src/ingestion/`, `src/warehouse/`) — em construção
+### 9. Ingestion + Warehouse — Garmin (`src/ingestion/`, `src/warehouse/`, `transform/`) — em construção
 
 Nova fonte de dados, substituindo o Strava aos poucos (branch `garmin-de`). Arquivos exportados do
-Garmin Connect caem em `data/landing/` (ver [`data_sources.md`](data_sources.md)) e são carregados
-numa **bronze em DuckDB**:
+Garmin Connect caem em `data/landing/` (ver [`data_sources.md`](data_sources.md)) e viram um
+warehouse em camadas no DuckDB:
 
 ```
 data/landing/ (zip, FIT, JSON)
@@ -290,17 +290,22 @@ data/landing/ (zip, FIT, JSON)
   ▼
 GarminFitParser — SDK oficial, mensagens JSON-safe, sem converter unidade
   ▼
-DuckDbBronzeStore — bronze.fit_messages · bronze.json_documents
-                    bronze.ingestion_manifest · bronze.ingestion_runs
+BRONZE (Python)  DuckDbBronzeStore — fit_messages · json_documents · ingestion_manifest · ingestion_runs
+  ▼
+SILVER (dbt)     tipos, unidades, fuso, pausas, SCD2 das zonas de FC
+  ▼
+GOLD (dbt)       fct_activity · fct_lap · fct_activity_hr_zone · fct_weekly_load · dim_hr_zones · dim_date
 ```
 
-- **Bronze não interpreta o dado.** Unidade (semicírculos, m/s), fuso e regra de negócio são
-  trabalho da silver (dbt, próxima etapa).
+- **Bronze não interpreta o dado.** Unidade (semicírculos, m/s), fuso e regra de negócio são da
+  silver. Detalhes dos modelos, grão e descobertas em [`transform/README.md`](../transform/README.md).
 - **Idempotente por arquivo:** cada carga apaga o que existe daquele `sha256` e insere de novo,
   junto com o manifesto, na mesma transação. Conteúdo já carregado é pulado; `failed` é tentado de novo.
 - **Um arquivo ruim não derruba o lote:** vira `failed` no manifesto, com a mensagem de erro.
-- Orquestração: `IngestLandingUseCase` (`src/services/ingest_landing.py`), CLI em
-  `src/ingestion/cli.py`.
+- **A gold é conciliada com o relógio:** testes do dbt comparam distância, tempo e tempo em zona
+  recalculados dos pontos com os totais que o próprio Garmin grava.
+- Orquestração (por enquanto manual): `uv run python -m src.ingestion.cli` e depois
+  `uv run dbt build --project-dir transform --profiles-dir transform`.
 
 ### `src/services/`, `src/models/`, `src/config/`
 

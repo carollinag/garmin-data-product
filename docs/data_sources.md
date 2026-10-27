@@ -43,7 +43,13 @@ personal_project/
 uv run python -m src.ingestion.cli
 ```
 
-Para conferir o resultado:
+Depois, para montar a silver e a gold:
+
+```bash
+uv run dbt build --project-dir transform --profiles-dir transform
+```
+
+Para conferir o resultado da ingestão:
 
 ```sql
 -- o que entrou, o que foi ignorado e o que falhou (e por quê)

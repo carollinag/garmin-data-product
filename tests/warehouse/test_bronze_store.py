@@ -6,6 +6,7 @@ import pytest
 
 from src.models.domain import IngestionReport, LandingFile
 from src.warehouse.bronze import DuckDbBronzeStore
+from src.warehouse.interfaces import WarehouseLockedError
 
 _MESSAGES = {
     "session": [{"sport": "running", "total_distance": 6.0}],
@@ -127,3 +128,15 @@ def test_data_survives_reopening_the_warehouse(warehouse_path: Path) -> None:
 
     with duckdb.connect(str(warehouse_path), read_only=True) as con:
         assert con.execute("select count(*) from bronze.fit_messages").fetchone() == (4,)
+
+
+def test_lock_held_by_another_process_raises_warehouse_locked(
+    warehouse_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _locked(*args, **kwargs):
+        raise duckdb.IOException('IO Error: Could not set lock on file "w.duckdb"')
+
+    monkeypatch.setattr(duckdb, "connect", _locked)
+
+    with pytest.raises(WarehouseLockedError):
+        DuckDbBronzeStore(warehouse_path)

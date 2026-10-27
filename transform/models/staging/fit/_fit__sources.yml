@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Dado cru carregado pela ingestão Python (src/warehouse/bronze.py).
+    tables:
+      - name: fit_messages
+        description: Uma linha por mensagem FIT; payload em JSON, unidades cruas.
+      - name: ingestion_manifest
+        description: Um registro por arquivo (por sha256), com status da carga.

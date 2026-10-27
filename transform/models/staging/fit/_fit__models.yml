@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: stg_fit__activities
+    description: Uma linha por atividade; chave natural = número de série do relógio + criação do arquivo.
+    columns:
+      - name: activity_id
+        data_tests: [unique, not_null]
+      - name: utc_offset_s
+        description: Fuso da atividade em segundos (ex. -10800 = UTC-3), lido do próprio arquivo.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: -50400, max_value: 50400}
+
+  - name: stg_fit__sessions
+    description: Resumo de cada atividade calculado pelo relógio (mensagem "session").
+    columns:
+      - name: activity_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_fit__activities'), field: activity_id}
+
+  - name: stg_fit__laps
+    columns:
+      - name: activity_id
+        data_tests: [not_null]
+
+  - name: stg_fit__records
+    description: Pontos da atividade com unidades já convertidas (graus, passos/min).
+    columns:
+      - name: hr
+        data_tests:
+          - value_between:
+              arguments: {min_value: 30, max_value: 230}
+      - name: latitude
+        data_tests:
+          - value_between:
+              arguments: {min_value: -90, max_value: 90}
+      - name: longitude
+        data_tests:
+          - value_between:
+              arguments: {min_value: -180, max_value: 180}
+
+  - name: stg_fit__timer_events
+    columns:
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [start, stop, stop_all, stop_disable, stop_disable_all, marker]
+
+  - name: stg_fit__session_hr_zones
+    description: Tempo em zona calculado pelo relógio e a configuração de zonas vigente na atividade.
+    columns:
+      - name: activity_id
+        data_tests: [unique, not_null]

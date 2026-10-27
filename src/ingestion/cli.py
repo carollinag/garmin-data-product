@@ -8,11 +8,19 @@ ficam em `bronze.ingestion_manifest`; o resumo da execução em `bronze.ingestio
 """
 
 from src.services.container import build_container
+from src.warehouse.interfaces import WarehouseLockedError
 
 
 def main() -> None:
     container = build_container()
-    report = container.ingest_landing.run()
+    try:
+        report = container.ingest_landing.run()
+    except WarehouseLockedError:
+        print(
+            "O warehouse está aberto em outro programa (DBeaver? dbt?). "
+            "Desconecte e rode de novo."
+        )
+        raise SystemExit(1) from None
     print(report.model_dump_json(indent=2))
     if report.files_failed:
         print(

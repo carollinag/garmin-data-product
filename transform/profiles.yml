@@ -1,0 +1,11 @@
+# Mesmo arquivo que a ingestão usa (WAREHOUSE_PATH). Rodar a partir da raiz do repositório:
+#   uv run dbt build --project-dir transform --profiles-dir transform
+garmin_warehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_PATH', 'data/warehouse.duckdb') }}"
+      threads: 4
+      settings:
+        TimeZone: UTC

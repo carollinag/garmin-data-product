@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_timer_segments
+    description: Trechos com o cronômetro correndo (de cada start até a pausa seguinte).
+
+  - name: int_records_timed
+    description: Pontos com a duração que representam (até o próximo ponto, sem pausas).
+    columns:
+      - name: duration_s
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 600}
+
+  - name: int_hr_zone_versions
+    description: SCD2 das zonas de FC, uma versão por mudança de configuração.
+    columns:
+      - name: hr_zone_version_id
+        data_tests: [unique, not_null]
