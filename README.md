@@ -95,7 +95,8 @@ docs/     # Documentação de arquitetura e decisões de design
 - [x] AI Layer (Nexa interpretando resumos)
 - [x] Chat funcional via CLI e API
 
-Sem dashboard nesta fase — ver evoluções futuras em [`docs/architecture.md`](docs/architecture.md).
+Dashboard Streamlit sobre a gold do Garmin: `uv run streamlit run src/dashboard/app.py` (ver
+[`docs/architecture.md`](docs/architecture.md#10-dashboard--streamlit-srcdashboard)).
 
 ## Como rodar
 

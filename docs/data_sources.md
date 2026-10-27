@@ -49,6 +49,16 @@ Depois, para montar a silver e a gold:
 uv run dbt build --project-dir transform --profiles-dir transform
 ```
 
+E para ver no dashboard (http://localhost:8501):
+
+```bash
+uv run streamlit run src/dashboard/app.py
+```
+
+O dashboard só lê e não segura o arquivo, então pode ficar aberto enquanto a ingestão ou a DAG
+rodam (ele avisa se pegar o warehouse no meio de uma escrita). Depois de carregar dados novos,
+clique em **Atualizar dados**.
+
 Para conferir o resultado da ingestão:
 
 ```sql

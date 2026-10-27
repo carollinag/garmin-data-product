@@ -1,13 +1,16 @@
-"""Contrato da camada bronze do warehouse (DuckDB).
+"""Contratos do warehouse (DuckDB): escrita na bronze e leitura da gold.
 
-Cada `load_*` é atômico por arquivo: apaga o que existir daquele `sha256`,
+Na bronze, cada `load_*` é atômico por arquivo: apaga o que existir daquele `sha256`,
 insere de novo e marca o manifesto na mesma transação — reprocessar nunca duplica.
 """
 
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from src.ingestion.interfaces import FitMessages
 from src.models.domain import FileStatus, IngestionReport, LandingFile
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 
 class WarehouseLockedError(Exception):
@@ -28,3 +31,28 @@ class BronzeStore(Protocol):
     ) -> None: ...
 
     def finish_run(self, report: IngestionReport) -> None: ...
+
+
+class WarehouseNotReadyError(Exception):
+    """O warehouse ainda não existe ou a gold ainda não foi construída pelo dbt."""
+
+
+class GoldReader(Protocol):
+    """Leitura da gold (e do controle de carga da bronze) para o dashboard.
+
+    Cada método devolve um `pandas.DataFrame`.
+    """
+
+    def weekly_load(self) -> "pd.DataFrame": ...
+
+    def activities(self) -> "pd.DataFrame": ...
+
+    def laps(self, activity_id: str) -> "pd.DataFrame": ...
+
+    def hr_zones(self, activity_id: str) -> "pd.DataFrame": ...
+
+    def hr_zone_reconciliation(self) -> "pd.DataFrame": ...
+
+    def ingestion_runs(self, limit: int = 20) -> "pd.DataFrame": ...
+
+    def manifest_summary(self) -> "pd.DataFrame": ...

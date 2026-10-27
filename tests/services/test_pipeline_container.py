@@ -7,6 +7,7 @@ from src.services.pipeline_container import PipelineContainer, build_pipeline_co
 
 _APP_MODULES = (
     "fastapi", "openai", "anthropic", "mcp", "httpx", "sqlalchemy", "src.llm", "src.mcp",
+    "pandas", "streamlit",
 )
 
 

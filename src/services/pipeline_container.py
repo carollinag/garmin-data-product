@@ -13,7 +13,8 @@ from src.ingestion.interfaces import FitParser, LandingSource
 from src.ingestion.landing import LocalLandingSource
 from src.services.ingest_landing import IngestLandingUseCase
 from src.warehouse.bronze import DuckDbBronzeStore
-from src.warehouse.interfaces import BronzeStore
+from src.warehouse.gold import DuckDbGoldReader
+from src.warehouse.interfaces import BronzeStore, GoldReader
 
 
 class PipelineContainer:
@@ -31,6 +32,10 @@ class PipelineContainer:
     @cached_property
     def bronze_store(self) -> BronzeStore:
         return DuckDbBronzeStore(self.settings.warehouse_path)
+
+    @cached_property
+    def gold_reader(self) -> GoldReader:
+        return DuckDbGoldReader(self.settings.warehouse_path)
 
     @cached_property
     def ingest_landing(self) -> IngestLandingUseCase:

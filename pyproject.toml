@@ -24,6 +24,10 @@ app = [
     "sqlalchemy>=2.0.51",
     "uvicorn[standard]>=0.51.0",
 ]
+# Dashboard Streamlit (lê a gold). Fora da imagem do Airflow.
+dashboard = [
+    "streamlit==1.65.0",
+]
 dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
@@ -31,7 +35,7 @@ dev = [
 ]
 
 [tool.uv]
-default-groups = ["dev", "app"]
+default-groups = ["dev", "app", "dashboard"]
 
 [build-system]
 requires = ["hatchling"]

@@ -305,10 +305,27 @@ GOLD (dbt)       fct_activity · fct_lap · fct_activity_hr_zone · fct_weekly_l
 - **A gold é conciliada com o relógio:** testes do dbt comparam distância, tempo e tempo em zona
   recalculados dos pontos com os totais que o próprio Garmin grava.
 - **Orquestração: Airflow** (`orchestration/`, ver [`orchestration/README.md`](../orchestration/README.md)).
-  DAG `garmin_pipeline` a cada 30 min: ingestão → short-circuit se não há arquivo novo → dbt com
+  DAG `garmin_pipeline`, manual por padrão (cron opcional): ingestão → short-circuit se não há arquivo novo → dbt com
   uma task por modelo (Cosmos). Pool de 1 vaga porque o DuckDB aceita um só processo escrevendo.
   Sem Airflow, o mesmo pipeline roda à mão: `uv run python -m src.ingestion.cli` e
   `uv run dbt build --project-dir transform --profiles-dir transform`.
+
+### 10. Dashboard — Streamlit (`src/dashboard/`)
+
+`uv run streamlit run src/dashboard/app.py` → http://localhost:8501. Três páginas: **Visão geral**
+(volume e minutos em Z4+ por semana, evolução do pace, cartões das últimas 4 semanas × 4 anteriores),
+**Atividade** (totais, pace por volta, dinâmica de corrida, tempo em zona) e **Qualidade dos dados**
+(conciliação com o relógio, manifesto e execuções da ingestão).
+
+- **Só lê a gold** (e o controle de carga da bronze), por `GoldReader` (`src/warehouse/gold.py`).
+  Nenhum cálculo de negócio no dashboard: ele formata e desenha o que o dbt já entregou.
+- **Não trava o warehouse.** Cada consulta abre uma conexão DuckDB somente leitura e fecha em
+  seguida, com cache de 60 s. Se a ingestão/dbt/DAG estiver escrevendo, a página mostra um aviso em
+  vez de erro; sem gold construída, mostra o passo a passo.
+- **Dependências no grupo `dashboard`** (streamlit, que traz pandas e altair). O `GoldReader` só
+  importa pandas para tipagem, então o `PipelineContainer` continua rodando no ambiente do Airflow.
+- **Cores validadas** (contraste e separação dos degraus) para tema claro e escuro; zonas de FC numa
+  escala ordinal de um azul só.
 
 ### `src/services/`, `src/models/`, `src/config/`
 
