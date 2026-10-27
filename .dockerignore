@@ -1,0 +1,14 @@
+# Nunca levar dado pessoal, segredo ou ambiente local para a imagem
+data/
+.env
+.strava_tokens.json
+*.db
+*.duckdb
+.venv/
+.git/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+transform/target/
+transform/logs/
+logs/

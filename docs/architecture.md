@@ -304,7 +304,10 @@ GOLD (dbt)       fct_activity · fct_lap · fct_activity_hr_zone · fct_weekly_l
 - **Um arquivo ruim não derruba o lote:** vira `failed` no manifesto, com a mensagem de erro.
 - **A gold é conciliada com o relógio:** testes do dbt comparam distância, tempo e tempo em zona
   recalculados dos pontos com os totais que o próprio Garmin grava.
-- Orquestração (por enquanto manual): `uv run python -m src.ingestion.cli` e depois
+- **Orquestração: Airflow** (`orchestration/`, ver [`orchestration/README.md`](../orchestration/README.md)).
+  DAG `garmin_pipeline` a cada 30 min: ingestão → short-circuit se não há arquivo novo → dbt com
+  uma task por modelo (Cosmos). Pool de 1 vaga porque o DuckDB aceita um só processo escrevendo.
+  Sem Airflow, o mesmo pipeline roda à mão: `uv run python -m src.ingestion.cli` e
   `uv run dbt build --project-dir transform --profiles-dir transform`.
 
 ### `src/services/`, `src/models/`, `src/config/`
