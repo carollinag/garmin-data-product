@@ -43,10 +43,13 @@ docker compose -f orchestration/docker-compose.yaml down -v   # parar e apagar o
 
 ## Decisões
 
-- **Dois ambientes Python na mesma imagem.** O Airflow 3.3.2 fixa `fastapi==0.136.3`; o projeto
-  exige `>=0.140`. Então o Airflow e o Cosmos ficam no ambiente da imagem, e a ingestão + dbt num
-  ambiente separado (`/opt/venvs/pipeline`), instalado do `uv.lock`. A ingestão roda com
-  `@task.external_python` e o Cosmos chama o `dbt` desse ambiente (`dbt_executable_path`).
+- **Dois ambientes Python na mesma imagem.** Com as constraints oficiais do Airflow 3.3.2, o
+  `dbt-core` 1.12 não resolve (o Airflow fixa versões de `pathspec`, `jsonschema`... incompatíveis
+  com o dbt). Então o Airflow e o Cosmos ficam no ambiente da imagem, e a ingestão + dbt num ambiente
+  separado (`/opt/venvs/pipeline`), instalado do `uv.lock` **só com as dependências base** — o grupo
+  `app` (fastapi, SDKs de LLM, MCP) fica de fora. A ingestão roda com `@task.external_python` via
+  `PipelineContainer` (que não importa o app) e o Cosmos chama o `dbt` desse ambiente
+  (`dbt_executable_path`).
 - **Pool `duckdb_writer` com 1 vaga.** O DuckDB aceita um processo escrevendo por vez, e o Cosmos
   cria uma task por modelo, que o Airflow rodaria em paralelo. O pool serializa as escritas.
 - **Termina cedo sem dado novo.** `has_new_data` é um short-circuit: se a ingestão não carregou

@@ -7,12 +7,12 @@ conteúdo) e arquivo que falhou é tentado de novo. Os detalhes de cada arquivo
 ficam em `bronze.ingestion_manifest`; o resumo da execução em `bronze.ingestion_runs`.
 """
 
-from src.services.container import build_container
+from src.services.pipeline_container import build_pipeline_container
 from src.warehouse.interfaces import WarehouseLockedError
 
 
 def main() -> None:
-    container = build_container()
+    container = build_pipeline_container()
     try:
         report = container.ingest_landing.run()
     except WarehouseLockedError:

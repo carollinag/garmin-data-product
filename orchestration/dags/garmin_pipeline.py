@@ -37,9 +37,9 @@ def garmin_pipeline():
         import sys
 
         sys.path.insert(0, "/opt/project")
-        from src.services.container import build_container
+        from src.services.pipeline_container import build_pipeline_container
 
-        report = build_container().ingest_landing.run()
+        report = build_pipeline_container().ingest_landing.run()
         print(report.model_dump_json(indent=2))
         return report.model_dump()
 

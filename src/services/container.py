@@ -21,24 +21,18 @@ from src.config.settings import Settings, get_settings
 from src.database.base import build_engine, build_session_factory
 from src.database.interfaces import ActivityRepository
 from src.database.repositories import SqlAlchemyActivityRepository
-from src.ingestion.fit_parser import GarminFitParser
-from src.ingestion.interfaces import FitParser, LandingSource
-from src.ingestion.landing import LocalLandingSource
 from src.llm.factory import build_llm_provider
 from src.llm.interfaces import LLMProvider
 from src.mcp.interfaces import StravaDataSource
 from src.mcp.strava_client import StravaClient
 from src.recommendations.engine import DefaultRecommendationEngine
 from src.recommendations.interfaces import RecommendationEngine
-from src.services.ingest_landing import IngestLandingUseCase
+from src.services.pipeline_container import PipelineContainer
 from src.services.sync_activities import SyncActivitiesUseCase
-from src.warehouse.bronze import DuckDbBronzeStore
-from src.warehouse.interfaces import BronzeStore
 
 
-class Container:
-    def __init__(self, settings: Settings) -> None:
-        self.settings = settings
+class Container(PipelineContainer):
+    """App completo: as peças do pipeline (herdadas) + Strava, analytics, LLM e chat."""
 
     @cached_property
     def token_provider(self) -> TokenProvider:
@@ -78,26 +72,6 @@ class Container:
     def sync_activities(self) -> SyncActivitiesUseCase:
         return SyncActivitiesUseCase(
             data_source=self.strava_data_source, activity_repository=self.activity_repository
-        )
-
-    @cached_property
-    def landing_source(self) -> LandingSource:
-        return LocalLandingSource(self.settings.landing_dir)
-
-    @cached_property
-    def fit_parser(self) -> FitParser:
-        return GarminFitParser()
-
-    @cached_property
-    def bronze_store(self) -> BronzeStore:
-        return DuckDbBronzeStore(self.settings.warehouse_path)
-
-    @cached_property
-    def ingest_landing(self) -> IngestLandingUseCase:
-        return IngestLandingUseCase(
-            source=self.landing_source,
-            fit_parser=self.fit_parser,
-            bronze_store=self.bronze_store,
         )
 
 

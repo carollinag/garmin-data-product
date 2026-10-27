@@ -47,9 +47,15 @@ Auth → MCP → Persistence → Analytics → Recommendations → LLM → Chat 
   duplicate persona text anywhere else.
 - `src/chat/` — pure orchestration (`DefaultChatService`). Talks to Analytics,
   Recommendations, and the LLM provider; never touches MCP or Strava directly.
-- `src/services/` — composition root (`container.py`) and cross-layer use
-  cases (`sync_activities.py`). This is the *only* file allowed to import
-  concrete implementations from every layer at once.
+- `src/services/` — composition roots and cross-layer use cases
+  (`sync_activities.py`, `ingest_landing.py`). `pipeline_container.py` wires
+  only the data pipeline (ingestion + warehouse) and must never import app
+  layers (llm, mcp, auth, api, chat, database) — it runs in the lean pipeline
+  environment Airflow uses (enforced by `tests/services/test_pipeline_container.py`).
+  `container.py` (`Container`, inherits `PipelineContainer`) is the *only* file
+  allowed to import concrete implementations from every layer at once.
+- Dependencies: base `[project.dependencies]` = pipeline only; app packages
+  (fastapi, LLM SDKs, mcp, httpx, sqlalchemy) live in the `app` dependency group.
 
 If a change needs a layer to reach two levels down (e.g. `chat/` importing
 something from `mcp/`), that's a signal the abstraction is wrong — go through
