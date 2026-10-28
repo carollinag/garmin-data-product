@@ -6,7 +6,7 @@ Rodar com: uv run streamlit run src/dashboard/app.py
 import streamlit as st
 
 from src.dashboard import data
-from src.dashboard.views import activity, data_quality, overview
+from src.dashboard.views import activity, data_quality, nexa, overview, recommendations
 
 st.set_page_config(
     page_title="Treinos Garmin", page_icon=":material/directions_run:", layout="wide"
@@ -35,6 +35,13 @@ st.navigation(
             icon=":material/directions_run:",
             url_path="atividade",
         ),
+        st.Page(
+            recommendations.render,
+            title="Recomendações",
+            icon=":material/tips_and_updates:",
+            url_path="recomendacoes",
+        ),
+        st.Page(nexa.render, title="Nexa", icon=":material/chat:", url_path="nexa"),
         st.Page(
             data_quality.render,
             title="Qualidade dos dados",

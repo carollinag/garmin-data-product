@@ -1,7 +1,7 @@
 [project]
 name = "strava-insight"
 version = "0.1.0"
-description = "Análise de dados do Strava com MCP + IA — a IA só interpreta métricas já calculadas."
+description = "Dados de treino do Garmin: ingestão, warehouse DuckDB + dbt, Airflow, dashboard e IA que só interpreta métricas já calculadas."
 requires-python = ">=3.12"
 # Base = pipeline de dados (ingestão Garmin + dbt). É o que a imagem do Airflow instala.
 dependencies = [
@@ -14,14 +14,12 @@ dependencies = [
 ]
 
 [dependency-groups]
-# App original (API, Strava/MCP, LLM, SQLite). Instalado localmente por padrão (tool.uv).
+# App: API, servidor MCP e Nexa (SDKs de LLM). Instalado localmente por padrão (tool.uv).
 app = [
     "anthropic>=0.120.0",
     "fastapi>=0.140.7",
-    "httpx>=0.28.1",
     "mcp>=1.28.1",
     "openai>=2.48.0",
-    "sqlalchemy>=2.0.51",
     "uvicorn[standard]>=0.51.0",
 ]
 # Dashboard Streamlit (lê a gold). Fora da imagem do Airflow.
@@ -29,6 +27,7 @@ dashboard = [
     "streamlit==1.65.0",
 ]
 dev = [
+    "httpx>=0.28.1",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "ruff>=0.16.0",

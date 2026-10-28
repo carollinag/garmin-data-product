@@ -2,15 +2,11 @@
 
 from fastapi.testclient import TestClient
 
-from src.analytics.interfaces import AnalyticsService
 from src.api.main import app
-from src.auth.interfaces import TokenProvider
 from src.chat.interfaces import ChatService
 from src.config.settings import Settings, get_settings
-from src.database.interfaces import ActivityRepository
 from src.llm.interfaces import LLMProvider
-from src.mcp.interfaces import StravaDataSource
-from src.recommendations.interfaces import RecommendationEngine
+from src.warehouse.interfaces import BronzeStore, GoldReader, TrainingReader
 
 
 def test_settings_load_with_defaults() -> None:
@@ -31,10 +27,8 @@ def test_health_endpoint() -> None:
 
 
 def test_layer_interfaces_are_importable() -> None:
-    assert TokenProvider is not None
-    assert StravaDataSource is not None
-    assert ActivityRepository is not None
-    assert AnalyticsService is not None
-    assert RecommendationEngine is not None
+    assert BronzeStore is not None
+    assert GoldReader is not None
+    assert TrainingReader is not None
     assert LLMProvider is not None
     assert ChatService is not None

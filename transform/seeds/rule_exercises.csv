@@ -1,0 +1,9 @@
+rule_code,exercise_id,priority
+VOLUME_SPIKE,mobilidade_tornozelo,1
+VOLUME_SPIKE,ponte_gluteo,2
+CONSECUTIVE_TRAINING_DAYS,mobilidade_tornozelo,1
+LOW_VOLUME,ponte_gluteo,1
+LOW_VOLUME,prancha_frontal,2
+RETURN_AFTER_BREAK,caminhada_corrida,1
+RETURN_AFTER_BREAK,elevacao_panturrilha,2
+RETURN_AFTER_BREAK,abducao_quadril,3

@@ -1,153 +1,107 @@
-# Strava Insight — Análise Esportiva com MCP + IA
+# Treinos Garmin — engenharia de dados + IA que só explica
 
-Projeto de portfólio que conecta a uma conta do Strava, coleta e processa atividades esportivas,
-e usa um LLM **apenas para interpretar métricas já calculadas**. O
-objetivo não é "mais um chatbot que consulta o Strava", e sim demonstrar arquitetura de software
-bem separada em camadas, usando o Model Context Protocol (MCP) como camada de integração com a
-API do Strava.
+Pipeline de dados de ponta a ponta sobre os meus treinos do relógio Garmin: arquivos exportados
+→ bronze em DuckDB → silver e gold em dbt (com conciliação contra o relógio e regras de
+recomendação em SQL) → Airflow → dashboard Streamlit. Um LLM (a **Nexa**) **só interpreta números
+já calculados**.
 
-> Status: ✅ MVP completo (OAuth2 → MCP → Persistence → Analytics → Recommendations → LLM → Chat), pendente apenas de credenciais reais para uso ponta a ponta.
+> Status: pipeline, gold e dashboard rodando com dados reais; regras, Nexa e MCP testados com
+> dados sintéticos. Próximo passo: CI (GitHub Actions).
 
 ## A ideia central
 
 > **O LLM nunca calcula. O LLM só explica.**
 
-Toda regra de negócio — pace, distância, elevação, recordes pessoais, detecção de fadiga,
-recomendações de treino — vive em código determinístico e testável. A IA recebe um resumo
-estruturado (já pronto) e o transforma em linguagem natural: explicações, respostas de chat,
-insights, resumos de desempenho.
-
-O assistente conversacional se chama **Nexa** — tom de treinador motivacional e honesto, sempre
-em PT-BR. Persona completa em [`docs/ai_persona.md`](docs/ai_persona.md).
+Pace, zonas de FC, carga semanal e as regras de recomendação ("volume subiu mais de 20%",
+"retomada após pausa", "intensidade alta demais") vivem em modelos dbt testados. A IA recebe um
+resumo estruturado já pronto e o transforma em linguagem natural. Persona em
+[`docs/ai_persona.md`](docs/ai_persona.md).
 
 ## Fluxo de dados
 
 ```
-Usuário
-  │  autoriza a aplicação
-  ▼
-OAuth2 (Authentication)
-  │  tokens válidos, renovados automaticamente
-  ▼
-MCP Server
-  │  ferramentas pequenas: get_last_activity, get_activities, get_activity(id), ...
-  ▼
-Persistence (SQLite)
-  │  cache de atividades, splits, streams, athlete
-  ▼
-Analytics Engine
-  │  pace, distância, elevação, consistência, recordes — só números
-  ▼
-Recommendation Engine
-  │  regras de negócio → recomendações estruturadas
-  ▼
-AI Layer (LLM)
-  │  recebe resumo estruturado, nunca acessa Strava/MCP diretamente
-  ▼
-Chat Interface
-  │
-  ▼
-Resposta em linguagem natural
+Garmin (export zip/FIT) → data/landing/
+  → BRONZE (Python, idempotente por sha256)
+  → SILVER (dbt: unidades, fuso, pausas, SCD2 das zonas de FC)
+  → GOLD   (dbt: atividades, voltas, zonas, carga semanal, recomendações, exercícios)
+  → Dashboard Streamlit · Nexa (CLI, API, dashboard) · servidor MCP
+Airflow orquestra tudo; uma task por modelo dbt.
 ```
 
-Ver detalhamento completo de cada camada, contratos e decisões de design em
-[`docs/architecture.md`](docs/architecture.md).
+Camadas, contratos e decisões em [`docs/architecture.md`](docs/architecture.md); modelos da
+gold em [`transform/README.md`](transform/README.md).
 
 ## Stack
 
-| Área              | Tecnologia                          |
-|-------------------|--------------------------------------|
-| Linguagem         | Python                              |
-| API               | FastAPI                             |
-| Persistência      | SQLite + SQLAlchemy (ORM)           |
-| Integração Strava | Model Context Protocol (MCP) — SDK oficial (`mcp`, FastMCP) |
-| IA                | OpenAI API / Azure OpenAI           |
-| Validação/Modelos | Pydantic                            |
-| Testes            | pytest                              |
+| Área | Tecnologia |
+|---|---|
+| Linguagem | Python 3.12, SQL |
+| Ingestão | `garmin-fit-sdk` (SDK oficial do FIT) |
+| Warehouse | DuckDB (bronze/silver/gold) |
+| Transformação | dbt-core + dbt-duckdb (testes de dado e de conciliação) |
+| Orquestração | Apache Airflow 3 + Astronomer Cosmos (Docker Compose) |
+| Dashboard | Streamlit + Altair |
+| IA | OpenAI / Azure OpenAI / Anthropic, atrás de uma interface |
+| Integração | Model Context Protocol (servidor MCP sobre a gold) |
+| API | FastAPI |
+| Qualidade | pytest (FIT sintéticos), ruff |
 
 ## Estrutura do projeto
 
 ```
 src/
-├── auth/            # OAuth2 do Strava, storage e refresh de tokens
-├── mcp/              # Servidor MCP — ferramentas de comunicação com a API do Strava
-├── database/         # Modelos ORM, engine, repositórios (SQLite → PostgreSQL-ready)
-├── analytics/         # Cálculo de métricas esportivas (toda a matemática mora aqui)
-├── recommendations/  # Regras de negócio para recomendações de treino
-├── llm/               # Camada de IA — só interpreta resumos estruturados
-├── chat/             # Orquestração das conversas (pergunta → dados → IA → resposta)
-├── services/          # Casos de uso que coordenam as camadas acima
-├── api/               # Endpoints FastAPI (auth callback, chat, etc.)
-├── models/            # Modelos de domínio compartilhados (Pydantic/dataclasses)
-└── config/            # Configuração e variáveis de ambiente
-
-tests/    # Testes automatizados (pytest)
-docs/     # Documentação de arquitetura e decisões de design
+├── ingestion/    # landing → bronze (FIT, zips aninhados, manifesto)
+├── warehouse/    # bronze (escrita) e leitores da gold (somente leitura)
+├── services/     # composition roots e casos de uso
+├── dashboard/    # Streamlit
+├── llm/          # provedores de IA e o prompt da Nexa
+├── chat/         # pergunta → resumo → LLM → resposta
+├── api/          # FastAPI
+├── mcp/          # servidor MCP sobre a gold
+├── models/       # modelos de domínio (Pydantic)
+└── config/
+transform/        # projeto dbt (silver, gold, seeds, testes)
+orchestration/    # Airflow (Docker Compose, DAG)
+tests/            # pytest — só dados sintéticos
+docs/
 ```
-
-## MVP
-
-- [x] OAuth2 com o Strava
-- [x] Servidor MCP com as 7 ferramentas de coleta
-- [x] Persistência em SQLite
-- [x] Analytics Engine (métricas essenciais + evolução + fadiga)
-- [x] Recommendation Engine (as 3 regras do escopo original)
-- [x] AI Layer (Nexa interpretando resumos)
-- [x] Chat funcional via CLI e API
-
-Dashboard Streamlit sobre a gold do Garmin: `uv run streamlit run src/dashboard/app.py` (ver
-[`docs/architecture.md`](docs/architecture.md#10-dashboard--streamlit-srcdashboard)).
 
 ## Como rodar
 
-### 1. Instalar dependências
-
 ```bash
 uv sync
+cp .env.example .env          # só precisa de chave de LLM para conversar com a Nexa
 ```
 
-### 2. Configurar credenciais
+1. **Dados:** exporte do Garmin Connect e salve em `data/landing/` sem descompactar
+   ([passo a passo](docs/data_sources.md)). `data/` nunca vai para o Git.
+2. **Pipeline:**
+   ```bash
+   uv run python -m src.ingestion.cli
+   uv run dbt build --project-dir transform --profiles-dir transform
+   ```
+   Ou pelo Airflow: [`orchestration/README.md`](orchestration/README.md).
+3. **Dashboard:** `uv run streamlit run src/dashboard/app.py` → http://localhost:8501
+4. **Nexa:**
+   - `uv run python -m src.chat.cli` (ou `--summary` para ver o JSON sem chamar o LLM)
+   - API: `uv run uvicorn src.api.main:app --reload` → `GET /summary`, `POST /chat/ask`
+   - ou a página **Nexa** do dashboard
+5. **MCP:** `uv run python -m src.mcp.server` (para um cliente MCP, como o Claude Desktop)
 
-```bash
-cp .env.example .env
-```
-
-Preencha `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` (crie um app em
-[strava.com/settings/api](https://www.strava.com/settings/api), com Authorization Callback Domain
-`localhost`) e `OPENAI_API_KEY` (ou as variáveis `AZURE_OPENAI_*` + `LLM_PROVIDER=azure_openai`).
-
-### 3. Autorizar sua conta do Strava (uma vez)
-
-```bash
-uv run python -m src.auth.oauth2_manager
-```
-
-Abre o navegador, você aprova, e os tokens ficam salvos localmente em `.strava_tokens.json`.
-
-### 4. Conversar com a Nexa (CLI)
-
-```bash
-uv run python -m src.chat.cli <seu_athlete_id> --sync
-```
-
-`--sync` busca suas atividades do Strava antes de abrir o chat; nas próximas vezes pode omitir.
-
-### 5. Ou rodar como API
-
-```bash
-uv run uvicorn src.api.main:app --reload
-```
-
-- `GET /health`
-- `POST /sync/{athlete_id}`
-- `POST /chat/ask` — body `{"athlete_id": 123, "question": "Como foi minha semana?"}`
-
-### Rodar os testes
+### Testes
 
 ```bash
 uv run pytest
 uv run ruff check .
 ```
+
+Os testes geram arquivos FIT sintéticos com o `Encoder` do SDK e rodam o `dbt build` de verdade
+num warehouse temporário — inclusive casos que **têm que falhar** na conciliação.
+
+## Privacidade
+
+Arquivos FIT têm GPS ponto a ponto e dados de saúde. Nada disso é versionado: `data/`, `*.duckdb`
+e `.env` estão no `.gitignore`, e os testes usam só dados sintéticos.
 
 ## Licença
 

@@ -37,6 +37,18 @@ def _activity() -> None:
     activity.render()
 
 
+def _recommendations() -> None:
+    from src.dashboard.views import recommendations
+
+    recommendations.render()
+
+
+def _nexa() -> None:
+    from src.dashboard.views import nexa
+
+    nexa.render()
+
+
 def _data_quality() -> None:
     from src.dashboard.views import data_quality
 
@@ -53,7 +65,7 @@ def test_app_opens_on_overview(gold_warehouse: Path, warehouse_env) -> None:
     assert len(at.metric) == 4
 
 
-@pytest.mark.parametrize("page", [_overview, _activity, _data_quality])
+@pytest.mark.parametrize("page", [_overview, _activity, _recommendations, _data_quality])
 def test_each_page_renders_without_errors(gold_warehouse: Path, warehouse_env, page) -> None:
     warehouse_env(gold_warehouse)
 
@@ -71,6 +83,32 @@ def test_activity_page_switches_activity(gold_warehouse: Path, warehouse_env) ->
 
     assert not at.exception
     assert at.metric[0].value.endswith(" km")
+
+
+def test_recommendations_page_shows_fired_rules_and_catalog(
+    gold_warehouse: Path, warehouse_env
+) -> None:
+    warehouse_env(gold_warehouse)
+
+    at = AppTest.from_function(_recommendations, default_timeout=30).run()
+
+    assert not at.exception
+    assert "Equilibre com treinos leves" in at.dataframe[0].value["Recomendação"].tolist()
+    assert "Em revisão" in at.dataframe[1].value["Situação"].tolist()
+
+
+def test_nexa_page_without_llm_key_explains_setup(
+    gold_warehouse: Path, warehouse_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    warehouse_env(gold_warehouse)
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+
+    at = AppTest.from_function(_nexa, default_timeout=30).run()
+
+    assert not at.exception
+    assert "LLM_PROVIDER" in at.info[0].value
+    assert at.json[0].value
 
 
 def test_without_warehouse_explains_what_to_do(tmp_path: Path, warehouse_env) -> None:

@@ -11,49 +11,21 @@ LLM válida quando alguém de fato pergunta algo à Nexa.
 
 from functools import cached_property
 
-from src.analytics.interfaces import AnalyticsService
-from src.analytics.service import DefaultAnalyticsService
-from src.auth.interfaces import TokenProvider
-from src.auth.oauth2_manager import OAuth2Manager
 from src.chat.interfaces import ChatService
 from src.chat.service import DefaultChatService
 from src.config.settings import Settings, get_settings
-from src.database.base import build_engine, build_session_factory
-from src.database.interfaces import ActivityRepository
-from src.database.repositories import SqlAlchemyActivityRepository
 from src.llm.factory import build_llm_provider
 from src.llm.interfaces import LLMProvider
-from src.mcp.interfaces import StravaDataSource
-from src.mcp.strava_client import StravaClient
-from src.recommendations.engine import DefaultRecommendationEngine
-from src.recommendations.interfaces import RecommendationEngine
 from src.services.pipeline_container import PipelineContainer
-from src.services.sync_activities import SyncActivitiesUseCase
+from src.services.training_summary import BuildTrainingSummaryUseCase
 
 
 class Container(PipelineContainer):
-    """App completo: as peças do pipeline (herdadas) + Strava, analytics, LLM e chat."""
+    """App completo: as peças do pipeline e dos leitores da gold (herdadas) + LLM e chat."""
 
     @cached_property
-    def token_provider(self) -> TokenProvider:
-        return OAuth2Manager(self.settings)
-
-    @cached_property
-    def strava_data_source(self) -> StravaDataSource:
-        return StravaClient(self.token_provider)
-
-    @cached_property
-    def activity_repository(self) -> ActivityRepository:
-        engine = build_engine(self.settings.database_url)
-        return SqlAlchemyActivityRepository(build_session_factory(engine))
-
-    @cached_property
-    def analytics_service(self) -> AnalyticsService:
-        return DefaultAnalyticsService()
-
-    @cached_property
-    def recommendation_engine(self) -> RecommendationEngine:
-        return DefaultRecommendationEngine()
+    def training_summary(self) -> BuildTrainingSummaryUseCase:
+        return BuildTrainingSummaryUseCase(self.training_reader)
 
     @cached_property
     def llm_provider(self) -> LLMProvider:
@@ -62,16 +34,7 @@ class Container(PipelineContainer):
     @cached_property
     def chat_service(self) -> ChatService:
         return DefaultChatService(
-            activity_repository=self.activity_repository,
-            analytics_service=self.analytics_service,
-            recommendation_engine=self.recommendation_engine,
-            llm_provider=self.llm_provider,
-        )
-
-    @cached_property
-    def sync_activities(self) -> SyncActivitiesUseCase:
-        return SyncActivitiesUseCase(
-            data_source=self.strava_data_source, activity_repository=self.activity_repository
+            training_summary=self.training_summary, llm_provider=self.llm_provider
         )
 
 

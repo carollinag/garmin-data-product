@@ -1,0 +1,7 @@
+exercise_id,name,category,target,prescription,how_to,review_status
+elevacao_panturrilha,Elevação de panturrilha unilateral,fortalecimento,panturrilha e tendão de Aquiles,3 × 15 por perna,"Em pé num degrau, sobe na ponta do pé de uma perna e desce devagar abaixo da linha do degrau",revisar
+ponte_gluteo,Ponte de glúteo unilateral,fortalecimento,glúteo máximo e posteriores de coxa,3 × 12 por perna,"Deitada de barriga para cima, um pé apoiado e a outra perna estendida, eleva o quadril sem arquear a lombar",revisar
+abducao_quadril,Abdução de quadril deitada de lado,fortalecimento,glúteo médio,3 × 15 por perna,"Deitada de lado, perna de cima estendida e levemente para trás, eleva sem girar o quadril",revisar
+prancha_frontal,Prancha frontal,fortalecimento,core,3 × 30 s,"Apoio nos antebraços e pontas dos pés, corpo alinhado, sem deixar o quadril cair",revisar
+mobilidade_tornozelo,Mobilidade de tornozelo na parede,mobilidade,tornozelo (dorsiflexão),2 × 10 por perna,"Pé a um palmo da parede, leva o joelho até a parede sem tirar o calcanhar do chão",revisar
+caminhada_corrida,Intervalado caminhada e corrida,progressão,retorno à corrida,8 × (1 min correndo + 2 min caminhando),"Corrida em ritmo de conversa; aumenta o tempo correndo só se não houver dor no dia seguinte",revisar

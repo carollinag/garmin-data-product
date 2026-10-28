@@ -8,7 +8,7 @@ from openai import AzureOpenAI, OpenAI
 
 from src.config.settings import Settings
 from src.llm.prompt_builder import PromptBuilder
-from src.models.domain import AthleteSummary
+from src.models.domain import TrainingSummary
 
 _ANTHROPIC_MAX_TOKENS = 1024
 
@@ -24,7 +24,7 @@ class OpenAIProvider:
         self._model = settings.openai_model
         self._prompt_builder = prompt_builder or PromptBuilder()
 
-    def generate(self, system_prompt: str, user_message: str, summary: AthleteSummary) -> str:
+    def generate(self, system_prompt: str, user_message: str, summary: TrainingSummary) -> str:
         response = self._client.chat.completions.create(
             model=self._model,
             messages=[
@@ -51,7 +51,7 @@ class AzureOpenAIProvider:
         self._deployment = settings.azure_openai_deployment
         self._prompt_builder = prompt_builder or PromptBuilder()
 
-    def generate(self, system_prompt: str, user_message: str, summary: AthleteSummary) -> str:
+    def generate(self, system_prompt: str, user_message: str, summary: TrainingSummary) -> str:
         response = self._client.chat.completions.create(
             model=self._deployment,
             messages=[
@@ -81,7 +81,7 @@ class AnthropicProvider:
         self._model = settings.anthropic_model
         self._prompt_builder = prompt_builder or PromptBuilder()
 
-    def generate(self, system_prompt: str, user_message: str, summary: AthleteSummary) -> str:
+    def generate(self, system_prompt: str, user_message: str, summary: TrainingSummary) -> str:
         response = self._client.messages.create(
             model=self._model,
             max_tokens=_ANTHROPIC_MAX_TOKENS,

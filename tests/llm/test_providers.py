@@ -4,7 +4,8 @@ from unittest.mock import MagicMock
 from src.config.settings import Settings
 from src.llm.factory import build_llm_provider
 from src.llm.providers import AnthropicProvider, AzureOpenAIProvider, OpenAIProvider
-from src.models.domain import AthleteSummary, Recommendation
+from src.models.domain import TrainingSummary
+from tests.domain_factories import training_summary
 
 
 def _settings(**overrides: object) -> Settings:
@@ -12,17 +13,8 @@ def _settings(**overrides: object) -> Settings:
     return Settings(**{**defaults, **overrides})
 
 
-def _summary() -> AthleteSummary:
-    return AthleteSummary(
-        period_distance_km=42.0,
-        period_runs=5,
-        average_pace="5:18",
-        longest_run_km=18.0,
-        fatigue_score=71.0,
-        recommendations=[
-            Recommendation(code="REST", label="Rest tomorrow", severity="medium", context={}),
-        ],
-    )
+def _summary() -> TrainingSummary:
+    return training_summary()
 
 
 def _fake_client(content: str) -> MagicMock:

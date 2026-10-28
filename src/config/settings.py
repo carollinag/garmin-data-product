@@ -8,12 +8,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    strava_client_id: str = ""
-    strava_client_secret: str = ""
-    strava_redirect_uri: str = "http://localhost:8080/callback"
-
-    database_url: str = "sqlite:///./strava_insight.db"
-
     landing_dir: str = "./data/landing"
     warehouse_path: str = "./data/warehouse.duckdb"
 

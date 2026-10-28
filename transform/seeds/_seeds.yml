@@ -1,0 +1,12 @@
+version: 2
+
+seeds:
+  - name: recommendation_rules
+    description: Regras de recomendação — limite, rótulo e severidade. A lógica fica em fct_recommendation.
+    columns:
+      - name: rule_code
+        data_tests: [unique, not_null]
+  - name: exercises
+    description: Catálogo de exercícios. Exemplos iniciais com review_status = 'revisar'.
+  - name: rule_exercises
+    description: Quais exercícios sugerir para cada regra, e em que ordem.

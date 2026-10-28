@@ -1,6 +1,7 @@
 """Modelos de domínio compartilhados entre camadas — o "idioma comum" do sistema.
 
-Ver docs/architecture.md. Nenhuma lógica aqui, só estrutura de dados.
+Ver docs/architecture.md. Nenhuma lógica aqui, só estrutura de dados. Os números já vêm
+calculados da gold (dbt); estes modelos só os transportam até a Nexa, a API e o MCP.
 """
 
 from datetime import date, datetime
@@ -8,147 +9,89 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-
-class Athlete(BaseModel):
-    id: int
-    username: str | None = None
-    firstname: str | None = None
-    lastname: str | None = None
+Severity = Literal["low", "medium", "high"]
 
 
-class Activity(BaseModel):
-    id: int
-    athlete_id: int
+class Exercise(BaseModel):
+    """Exercício do catálogo (`gold.dim_exercise`), só os aprovados pela revisão."""
+
+    exercise_id: str
     name: str
-    sport_type: str
-    distance_km: float
-    moving_time_s: int
-    elapsed_time_s: int
-    total_elevation_gain_m: float
-    start_date: datetime
-    average_speed_kmh: float
-    max_speed_kmh: float
-
-
-class Split(BaseModel):
-    activity_id: int
-    split_index: int
-    distance_km: float
-    elapsed_time_s: int
-    average_speed_kmh: float
-    elevation_difference_m: float
-
-
-class Stream(BaseModel):
-    activity_id: int
-    type: str
-    data: list[float]
-
-
-class PeriodMetrics(BaseModel):
-    """Saída do Analytics Engine para um período (semana, mês, ano)."""
-
-    period_start: date
-    period_end: date
-    total_distance_km: float
-    runs_count: int
-    average_pace: str
-    max_pace: str
-    min_pace: str
-    total_moving_time_s: int
-    average_moving_time_s: int
-    total_elevation_gain_m: float
-    longest_run_km: float
-    fastest_run_pace: str
-    most_active_weekday: str | None
-    consistency_score: float
-
-
-class PersonalRecords(BaseModel):
-    """Recordes calculados pelo Analytics Engine a partir do histórico em cache."""
-
-    longest_run_km: float
-    fastest_pace: str
-    highest_elevation_gain_m: float
-    longest_moving_time_s: int
-
-
-class TotalsSnapshot(BaseModel):
-    count: int
-    distance_km: float
-    moving_time_s: int
-    elevation_gain_m: float
-
-
-class AthleteStats(BaseModel):
-    """Totais nativos do Strava (endpoint /athletes/{id}/stats).
-
-    Distinto de `PersonalRecords`: aqui é o dado bruto que o Strava já
-    mantém, sem nenhum cálculo nosso — é o que a tool MCP `get_personal_records`
-    expõe. `PersonalRecords` (acima) é o que o Analytics Engine deriva depois,
-    a partir do histórico completo salvo na Persistence.
-    """
-
-    recent_run_totals: TotalsSnapshot
-    ytd_run_totals: TotalsSnapshot
-    all_run_totals: TotalsSnapshot
-    biggest_ride_distance_km: float | None = None
-    biggest_climb_elevation_gain_m: float | None = None
-
-
-class MetricTrend(BaseModel):
-    """Comparação de uma métrica entre dois períodos — "evolução do pace/distância".
-
-    `direction` é puramente descritivo (o número subiu, caiu ou ficou igual);
-    julgar se isso é bom ou ruim é responsabilidade do Recommendation Engine.
-    """
-
-    metric: str
-    current_value: float
-    previous_value: float
-    change_pct: float
-    direction: Literal["up", "down", "stable"]
+    category: str
+    target: str
+    prescription: str
+    how_to: str
 
 
 class Recommendation(BaseModel):
-    """Saída do Recommendation Engine. `label` é um texto curto já determinístico
+    """Uma regra que disparou numa semana (`gold.fct_recommendation`).
 
-    (ex: "Rest tomorrow"), não gerado pelo LLM — o LLM só elabora em cima dele.
+    `observed_value` é o número que disparou a regra; `reference_value`, aquele com que foi
+    comparado (quando a regra compara). `unit` vale para os dois e para `threshold_value`.
     """
 
+    week_start: date
     code: str
     label: str
-    severity: Literal["low", "medium", "high"]
-    context: dict[str, float | int | str]
+    severity: Severity
+    observed_value: float | None
+    threshold_value: float
+    reference_value: float | None
+    unit: str
+    exercises: list[Exercise] = []
 
 
-class RecommendationContext(BaseModel):
-    """Entrada do Recommendation Engine — tudo que uma Rule pode enxergar.
+class WeekSummary(BaseModel):
+    """Uma semana (segunda a domingo) de `gold.fct_weekly_load`."""
 
-    `previous`/`trends` ficam vazios quando não há período anterior disponível
-    (ex: primeira semana de uso) — as regras que dependem disso devem lidar
-    com isso retornando None.
-    """
+    week_start: date
+    is_complete_week: bool
+    runs: int
+    run_distance_km: float
+    moving_time_min: float
+    run_pace: str | None
+    run_distance_change_pct: float | None
+    high_intensity_min: float
+    high_intensity_share_pct: float | None
+    longest_streak_days: int
 
-    current: PeriodMetrics
-    previous: PeriodMetrics | None = None
-    trends: list[MetricTrend] = []
-    activities: list[Activity] = []
+
+class ActivitySummary(BaseModel):
+    """Uma atividade de `gold.fct_activity`."""
+
+    activity_id: str
+    start_local: datetime
+    sport: str
+    distance_km: float | None
+    moving_time_s: float | None
+    avg_pace: str | None
+    avg_hr: float | None
+    max_hr: float | None
+    avg_cadence_spm: float | None
+    ascent_m: float | None
 
 
-class AthleteSummary(BaseModel):
+class HrZoneTime(BaseModel):
+    """Tempo numa zona de FC de uma atividade (`gold.fct_activity_hr_zone`)."""
+
+    zone_number: int
+    zone_label: str
+    lower_bpm: int
+    upper_bpm: int | None
+    seconds: float
+
+
+class TrainingSummary(BaseModel):
     """Resumo estruturado enviado à AI Layer — o único dado que o LLM enxerga.
 
-    `period_*` porque o período é parametrizável (semana, mês, ...) — ver
-    `ChatService.build_summary(athlete_id, period_days=...)`.
+    `current_week` é a semana em andamento (`is_complete_week = false` no meio da semana);
+    `recommendations` traz as regras disparadas nela e na semana anterior.
     """
 
-    period_distance_km: float
-    period_runs: int
-    average_pace: str
-    longest_run_km: float
-    fatigue_score: float
+    current_week: WeekSummary
+    previous_week: WeekSummary | None
     recommendations: list[Recommendation]
+    last_activity: ActivitySummary | None
 
 
 FileKind = Literal["fit", "json", "other"]

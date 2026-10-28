@@ -14,7 +14,8 @@ from src.ingestion.landing import LocalLandingSource
 from src.services.ingest_landing import IngestLandingUseCase
 from src.warehouse.bronze import DuckDbBronzeStore
 from src.warehouse.gold import DuckDbGoldReader
-from src.warehouse.interfaces import BronzeStore, GoldReader
+from src.warehouse.interfaces import BronzeStore, GoldReader, TrainingReader
+from src.warehouse.training import DuckDbTrainingReader
 
 
 class PipelineContainer:
@@ -36,6 +37,10 @@ class PipelineContainer:
     @cached_property
     def gold_reader(self) -> GoldReader:
         return DuckDbGoldReader(self.settings.warehouse_path)
+
+    @cached_property
+    def training_reader(self) -> TrainingReader:
+        return DuckDbTrainingReader(self.settings.warehouse_path)
 
     @cached_property
     def ingest_landing(self) -> IngestLandingUseCase:

@@ -3,34 +3,23 @@
 Rodar com: uv run uvicorn src.api.main:app --reload
 """
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from src.database.base import init_db
+from src.models.domain import TrainingSummary
 from src.services.container import build_container
+from src.warehouse.interfaces import WarehouseLockedError, WarehouseNotReadyError
 
 _container = build_container()
 
-
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    init_db()
-    yield
-
-
 app = FastAPI(
-    title="Strava Insight",
-    description="Análise de dados do Strava com MCP + IA.",
-    version="0.1.0",
-    lifespan=lifespan,
+    title="Treinos Garmin",
+    description="Dados de treino do Garmin (warehouse DuckDB + dbt) explicados pela Nexa.",
+    version="0.2.0",
 )
 
 
 class AskRequest(BaseModel):
-    athlete_id: int
     question: str
 
 
@@ -38,8 +27,10 @@ class AskResponse(BaseModel):
     answer: str
 
 
-class SyncResponse(BaseModel):
-    synced: int
+def _warehouse_unavailable(error: Exception) -> HTTPException:
+    if isinstance(error, WarehouseLockedError):
+        return HTTPException(503, "Warehouse sendo escrito (ingestão/dbt). Tente em instantes.")
+    return HTTPException(503, "A gold ainda não foi construída. Rode a ingestão e o dbt.")
 
 
 @app.get("/health")
@@ -47,13 +38,19 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/summary", response_model=TrainingSummary)
+def summary() -> TrainingSummary:
+    """O resumo que a Nexa recebe, sem chamar o LLM."""
+    try:
+        return _container.training_summary.run()
+    except (WarehouseLockedError, WarehouseNotReadyError) as error:
+        raise _warehouse_unavailable(error) from error
+
+
 @app.post("/chat/ask", response_model=AskResponse)
 def ask(request: AskRequest) -> AskResponse:
-    answer = _container.chat_service.ask(request.athlete_id, request.question)
+    try:
+        answer = _container.chat_service.ask(request.question)
+    except (WarehouseLockedError, WarehouseNotReadyError) as error:
+        raise _warehouse_unavailable(error) from error
     return AskResponse(answer=answer)
-
-
-@app.post("/sync/{athlete_id}", response_model=SyncResponse)
-def sync(athlete_id: int) -> SyncResponse:
-    synced = _container.sync_activities.run(athlete_id)
-    return SyncResponse(synced=synced)

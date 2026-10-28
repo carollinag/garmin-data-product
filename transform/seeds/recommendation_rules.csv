@@ -1,0 +1,7 @@
+rule_code,label,severity,threshold_value,unit,description
+VOLUME_SPIKE,Priorize recuperação nos próximos dias,medium,20,%,Distância corrida na semana subiu mais que o limite em relação à semana anterior
+CONSECUTIVE_TRAINING_DAYS,Inclua um dia de descanso,medium,4,dias,Sequência de dias seguidos com treino (qualquer esporte) chegou ao limite
+PACE_IMPROVING,Seu pace está evoluindo,low,3,%,Pace médio das corridas da semana ficou pelo menos o limite mais rápido que o das 4 semanas anteriores
+LOW_VOLUME,Retome com uma corrida leve,low,5,km,Semana encerrada com distância corrida abaixo do limite
+HIGH_INTENSITY_SHARE,Equilibre com treinos leves,medium,20,%,Parte do tempo com FC em Z4 ou acima passou do limite (referência 80/20 de treino polarizado)
+RETURN_AFTER_BREAK,Volte com calma: volume e intensidade baixos,medium,2,semanas,Primeira semana com corrida depois de pelo menos o limite de semanas sem correr

@@ -3,6 +3,7 @@ version: "0.1.0"
 profile: garmin_warehouse
 
 model-paths: ["models"]
+seed-paths: ["seeds"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
 target-path: "target"
@@ -19,3 +20,12 @@ models:
     marts:
       +schema: gold
       +materialized: table
+
+# Dados de referência versionados (regras e catálogo de exercícios), editáveis sem mexer em SQL.
+seeds:
+  garmin_warehouse:
+    +schema: silver
+    recommendation_rules:
+      +column_types: {threshold_value: double}
+    rule_exercises:
+      +column_types: {priority: integer}

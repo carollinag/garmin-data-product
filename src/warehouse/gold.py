@@ -1,16 +1,12 @@
-"""Leitura da gold em DuckDB para o dashboard.
+"""Leitura da gold em DuckDB para o dashboard, em DataFrames.
 
-O DuckDB aceita um processo escrevendo ou vários lendo, nunca os dois juntos. Por isso cada
-consulta abre uma conexão somente leitura e fecha em seguida: o dashboard aberto no navegador
-não segura o arquivo, e a ingestão, o dbt e a DAG continuam podendo escrever.
+Cada consulta usa uma conexão somente leitura e de vida curta (`read_only_connection`).
 """
 
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import duckdb
-
-from src.warehouse.interfaces import WarehouseLockedError, WarehouseNotReadyError
+from src.warehouse.connection import read_only_connection
 
 if TYPE_CHECKING:
     # Só o dashboard lê a gold; o ambiente do pipeline (Airflow) não tem pandas.
@@ -61,6 +57,17 @@ class DuckDbGoldReader:
             "from gold.fct_activity_hr_zone group by activity_id"
         )
 
+    def recommendations(self) -> "pd.DataFrame":
+        return self._fetch(
+            "select * from gold.fct_recommendation order by week_start desc, rule_code"
+        )
+
+    def rule_exercises(self) -> "pd.DataFrame":
+        return self._fetch(
+            "select b.rule_code, b.priority, e.* from gold.bridge_rule_exercise as b "
+            "inner join gold.dim_exercise as e using (exercise_id) order by b.rule_code, b.priority"
+        )
+
     def ingestion_runs(self, limit: int = 20) -> "pd.DataFrame":
         return self._fetch(
             "select * from bronze.ingestion_runs order by run_id desc limit ?", [limit]
@@ -73,17 +80,5 @@ class DuckDbGoldReader:
         )
 
     def _fetch(self, sql: str, params: list | None = None) -> "pd.DataFrame":
-        if not self._path.exists():
-            raise WarehouseNotReadyError(f"Warehouse não encontrado em {self._path}.")
-        try:
-            con = duckdb.connect(str(self._path), read_only=True, config={"TimeZone": "UTC"})
-        except duckdb.IOException as error:
-            if "lock" in str(error).lower():
-                raise WarehouseLockedError(str(error)) from error
-            raise
-        try:
+        with read_only_connection(self._path) as con:
             return con.execute(sql, params or []).df()
-        except duckdb.CatalogException as error:
-            raise WarehouseNotReadyError(str(error)) from error
-        finally:
-            con.close()

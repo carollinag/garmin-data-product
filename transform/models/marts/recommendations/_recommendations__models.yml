@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: fct_recommendation
+    description: "Grão: semana × regra disparada. Regras em SQL, limites no seed recommendation_rules."
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [week_start, rule_code]}
+    columns:
+      - name: week_start
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fct_weekly_load'), field: week_start}
+      - name: rule_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('recommendation_rules'), field: rule_code}
+      - name: severity
+        data_tests:
+          - accepted_values:
+              arguments: {values: [low, medium, high]}
+
+  - name: dim_exercise
+    description: "Grão: exercício do catálogo."
+    columns:
+      - name: exercise_id
+        data_tests: [unique, not_null]
+      - name: review_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [revisar, aprovado, descartado]}
+
+  - name: bridge_rule_exercise
+    description: "Grão: regra × exercício sugerido."
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [rule_code, exercise_id]}
+    columns:
+      - name: rule_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('recommendation_rules'), field: rule_code}
+      - name: exercise_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_exercise'), field: exercise_id}

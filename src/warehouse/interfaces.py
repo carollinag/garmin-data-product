@@ -4,10 +4,20 @@ Na bronze, cada `load_*` é atômico por arquivo: apaga o que existir daquele `s
 insere de novo e marca o manifesto na mesma transação — reprocessar nunca duplica.
 """
 
+from datetime import date
 from typing import TYPE_CHECKING, Protocol
 
 from src.ingestion.interfaces import FitMessages
-from src.models.domain import FileStatus, IngestionReport, LandingFile
+from src.models.domain import (
+    ActivitySummary,
+    Exercise,
+    FileStatus,
+    HrZoneTime,
+    IngestionReport,
+    LandingFile,
+    Recommendation,
+    WeekSummary,
+)
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -53,6 +63,29 @@ class GoldReader(Protocol):
 
     def hr_zone_reconciliation(self) -> "pd.DataFrame": ...
 
+    def recommendations(self) -> "pd.DataFrame": ...
+
+    def rule_exercises(self) -> "pd.DataFrame": ...
+
     def ingestion_runs(self, limit: int = 20) -> "pd.DataFrame": ...
 
     def manifest_summary(self) -> "pd.DataFrame": ...
+
+
+class TrainingReader(Protocol):
+    """Leitura tipada da gold para a Nexa, a API e o MCP (sem pandas).
+
+    Semanas vêm da mais recente para a mais antiga; exercícios, só os aprovados.
+    """
+
+    def weeks(self, limit: int = 2) -> list[WeekSummary]: ...
+
+    def recommendations(self, week_starts: list[date]) -> list[Recommendation]: ...
+
+    def exercises(self, rule_code: str) -> list[Exercise]: ...
+
+    def recent_activities(self, limit: int = 10) -> list[ActivitySummary]: ...
+
+    def activity(self, activity_id: str) -> ActivitySummary | None: ...
+
+    def hr_zones(self, activity_id: str) -> list[HrZoneTime]: ...

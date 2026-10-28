@@ -10,6 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import _container, app
+from src.warehouse.interfaces import WarehouseLockedError
+from tests.domain_factories import training_summary
 
 
 @pytest.fixture
@@ -18,23 +20,36 @@ def client() -> TestClient:
 
 
 class _FakeChatService:
-    def __init__(self, answer: str) -> None:
+    def __init__(self, answer: str = "", error: Exception | None = None) -> None:
         self._answer = answer
-        self.received: tuple | None = None
+        self._error = error
+        self.received: str | None = None
 
-    def ask(self, athlete_id: int, question: str) -> str:
-        self.received = (athlete_id, question)
+    def ask(self, question: str) -> str:
+        if self._error:
+            raise self._error
+        self.received = question
         return self._answer
 
+    def run(self):
+        if self._error:
+            raise self._error
+        return training_summary()
 
-class _FakeSyncActivities:
-    def __init__(self, synced: int) -> None:
-        self._synced = synced
-        self.received_athlete_id: int | None = None
 
-    def run(self, athlete_id: int, **kwargs: object) -> int:
-        self.received_athlete_id = athlete_id
-        return self._synced
+@pytest.fixture
+def fake_chat():
+    """O mesmo fake responde como chat_service (ask) e como training_summary (run)."""
+
+    def install(**kwargs) -> _FakeChatService:
+        fake = _FakeChatService(**kwargs)
+        _container.__dict__["chat_service"] = fake
+        _container.__dict__["training_summary"] = fake
+        return fake
+
+    yield install
+    _container.__dict__.pop("chat_service", None)
+    _container.__dict__.pop("training_summary", None)
 
 
 def test_health_endpoint_still_works(client: TestClient) -> None:
@@ -44,27 +59,28 @@ def test_health_endpoint_still_works(client: TestClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_ask_endpoint_delegates_to_chat_service(client: TestClient) -> None:
-    fake_chat = _FakeChatService("Sua semana foi ótima!")
-    _container.__dict__["chat_service"] = fake_chat
-    try:
-        response = client.post("/chat/ask", json={"athlete_id": 42, "question": "Como fui?"})
-    finally:
-        del _container.__dict__["chat_service"]
+def test_ask_endpoint_delegates_to_chat_service(client: TestClient, fake_chat) -> None:
+    fake = fake_chat(answer="Sua semana foi ótima!")
+
+    response = client.post("/chat/ask", json={"question": "Como fui?"})
 
     assert response.status_code == 200
     assert response.json() == {"answer": "Sua semana foi ótima!"}
-    assert fake_chat.received == (42, "Como fui?")
+    assert fake.received == "Como fui?"
 
 
-def test_sync_endpoint_delegates_to_sync_use_case(client: TestClient) -> None:
-    fake_sync = _FakeSyncActivities(synced=12)
-    _container.__dict__["sync_activities"] = fake_sync
-    try:
-        response = client.post("/sync/42")
-    finally:
-        del _container.__dict__["sync_activities"]
+def test_summary_endpoint_returns_what_nexa_receives(client: TestClient, fake_chat) -> None:
+    fake_chat()
+
+    response = client.get("/summary")
 
     assert response.status_code == 200
-    assert response.json() == {"synced": 12}
-    assert fake_sync.received_athlete_id == 42
+    assert response.json()["current_week"]["run_pace"] == "5:25"
+
+
+def test_warehouse_being_written_is_503(client: TestClient, fake_chat) -> None:
+    fake_chat(error=WarehouseLockedError("lock"))
+
+    response = client.post("/chat/ask", json={"question": "Como fui?"})
+
+    assert response.status_code == 503

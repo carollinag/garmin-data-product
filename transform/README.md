@@ -22,6 +22,9 @@ ingestion_manifest     stg_fit__sessions · stg_fit__laps      fct_lap
                        stg_fit__session_hr_zones              fct_weekly_load
                        int_timer_segments · int_records_timed dim_hr_zones (SCD2)
                        int_hr_zone_versions                   dim_date
+                                                              fct_recommendation
+seeds (silver):        recommendation_rules · exercises ──►   dim_exercise
+                       rule_exercises                         bridge_rule_exercise
 ```
 
 ## Grão de cada tabela da gold
@@ -34,6 +37,31 @@ ingestion_manifest     stg_fit__sessions · stg_fit__laps      fct_lap
 | `fct_weekly_load` | semana (segunda a domingo, hora local) | Semanas sem atividade aparecem com zero |
 | `dim_hr_zones` | zona × versão da configuração de zonas | SCD tipo 2 |
 | `dim_date` | dia, do primeiro dia com atividade até hoje | |
+| `fct_recommendation` | semana × regra disparada | Valor observado, limite e valor de referência |
+| `dim_exercise` | exercício do catálogo | Só `review_status = 'aprovado'` chega à Nexa |
+| `bridge_rule_exercise` | regra × exercício sugerido | Com prioridade |
+
+`fct_weekly_load` também traz os insumos das regras: pace da semana, pace de referência (4
+semanas anteriores), % do tempo de FC em Z4+, maior sequência de dias com treino, semanas sem
+correr antes e se a semana já terminou.
+
+## Regras de recomendação
+
+Lógica em SQL (`models/marts/recommendations/fct_recommendation.sql`); limites, rótulos e
+severidades no seed `seeds/recommendation_rules.csv`.
+
+| Regra | Dispara quando (limite padrão) |
+|---|---|
+| `VOLUME_SPIKE` | distância corrida subiu mais de 20% sobre a semana anterior |
+| `CONSECUTIVE_TRAINING_DAYS` | 4 ou mais dias seguidos com treino (qualquer esporte) |
+| `PACE_IMPROVING` | pace da semana pelo menos 3% mais rápido que o das 4 semanas anteriores |
+| `LOW_VOLUME` | semana encerrada com menos de 5 km corridos |
+| `HIGH_INTENSITY_SHARE` | mais de 20% do tempo com FC em Z4 ou acima (referência 80/20) |
+| `RETURN_AFTER_BREAK` | primeira semana com corrida depois de 2 ou mais semanas sem correr |
+
+Os exercícios (`seeds/exercises.csv`) são ligados às regras em `seeds/rule_exercises.csv`. Os
+exemplos iniciais estão como `revisar`: para liberar um exercício para a Nexa, mude para
+`aprovado` e rode o dbt.
 
 ## Decisões e descobertas
 
@@ -60,6 +88,8 @@ ingestion_manifest     stg_fit__sessions · stg_fit__laps      fct_lap
   e `unique_combination` (chave composta).
 - **Conciliação** (`tests/reconciliation/`): distância e tempo em movimento recalculados × relógio
   (até 1% ou 5 s) e tempo em cada zona × relógio (até 5 s ou 2%).
+- **Regras em pytest** (`tests/transform/test_recommendations.py`): 7 semanas sintéticas
+  montadas para disparar (e não disparar) cada regra.
 - **Ponta a ponta em pytest** (`tests/transform/test_dbt_build.py`): corridas FIT sintéticas →
   ingestão → `dbt build` num warehouse temporário. Inclui um caso que **tem que falhar** (total do
   relógio inconsistente com os pontos), provando que a conciliação protege de verdade.

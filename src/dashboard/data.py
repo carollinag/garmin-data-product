@@ -45,6 +45,16 @@ def hr_zone_reconciliation() -> pd.DataFrame:
 
 
 @st.cache_data(ttl=_TTL_S, show_spinner=False)
+def recommendations() -> pd.DataFrame:
+    return _reader().recommendations()
+
+
+@st.cache_data(ttl=_TTL_S, show_spinner=False)
+def rule_exercises() -> pd.DataFrame:
+    return _reader().rule_exercises()
+
+
+@st.cache_data(ttl=_TTL_S, show_spinner=False)
 def ingestion_runs() -> pd.DataFrame:
     return _reader().ingestion_runs()
 
